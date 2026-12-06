@@ -1,0 +1,52 @@
+# Quellenprofile. Diese Datei wird beim ersten Start nach
+#   ~/Library/Application Support/LocalResearch/profiles.yml
+# kopiert; DORT bearbeiten (Änderungen gelten sofort beim nächsten Aufruf, kein Neustart nötig).
+#
+# Quellentypen:
+#   type: wikipedia  lang: de|en|...
+#   type: pubmed     prefer: [Publikationstypen]   (optional)
+#   type: searxng    categories: [general|science|news|...]   und/oder   engines: [name, ...]   lang: de|en|all
+# PubMed: Ohne 'prefer' werden zuerst Leitlinien, systematische Übersichten, Metaanalysen und Reviews gesucht
+# (Practice Guideline, Guideline, Systematic Review, Meta-Analysis, Review) und mit normalen Treffern aufgefüllt.
+# 'prefer: []' schaltet das ab; eigene Typen z. B. 'prefer: [Randomized Controlled Trial]'.
+# Engine- und Kategorienamen müssen in SearXNG geladen sein (Abfrage: Tool list_sources).
+# Mit YAML-Anführungszeichen schreiben, wenn der Name Leerzeichen hat, z. B. "semantic scholar".
+profiles:
+  general:
+    description: Web (SearXNG) und deutsche Wikipedia
+    sources:
+      - {type: searxng, categories: [general]}
+      - {type: wikipedia, lang: de}
+  wiki:
+    description: Wikipedia deutsch und englisch
+    sources:
+      - {type: wikipedia, lang: de}
+      - {type: wikipedia, lang: en}
+  medical:
+    description: PubMed, Wikipedia, Wissenschafts- und Webquellen
+    sources:
+      - {type: pubmed}
+      - {type: wikipedia, lang: de}
+      - {type: searxng, categories: [science]}
+      - {type: searxng, categories: [general]}
+  science:
+    description: PubMed und wissenschaftliche Suchmaschinen
+    sources:
+      - {type: pubmed}
+      - {type: searxng, categories: [science]}
+  dermatologie:
+    description: Dermatologie - PubMed, Wikipedia de/en, Web
+    sources:
+      - {type: pubmed}
+      - {type: wikipedia, lang: de}
+      - {type: wikipedia, lang: en}
+      - {type: searxng, categories: [general]}
+  news:
+    description: Aktuelle Nachrichten
+    sources:
+      - {type: searxng, categories: [news]}
+  deutsch:
+    description: Websuche mit deutschem Sprachfokus
+    sources:
+      - {type: searxng, categories: [general], lang: de}
+      - {type: wikipedia, lang: de}

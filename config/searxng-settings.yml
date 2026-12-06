@@ -1,0 +1,28 @@
+# Vorlage. Der Launcher erzeugt daraus <LR_HOME>/searxng/settings.yml mit eigenem secret_key.
+# Der tatsächlich genutzte Port kommt aus LR_SEARXNG_PORT (Standard 18888); der Server schreibt dafür beim Start
+# eine Kopie settings.runtime.yml - diese Datei hier bzw. die erzeugte settings.yml bleibt unverändert.
+use_default_settings: true
+
+general:
+  debug: false
+  instance_name: "localresearch"
+
+server:
+  bind_address: "127.0.0.1"
+  port: 18888
+  secret_key: "__SECRET__"
+  limiter: false
+  public_instance: false
+
+search:
+  safe_search: 0
+  formats:
+    - html
+    - json
+
+# Hier nur ändern, welche Engines GELADEN sind (z. B. remove/keep_only). Welche Quellen eine Recherche
+# nutzt, steuern die Profile in profiles.yml bzw. die Parameter engines/categories.
+#
+# use_default_settings:
+#   engines:
+#     remove: [google]

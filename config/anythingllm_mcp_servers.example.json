@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "localresearch": {
+      "command": "/usr/local/bin/python3",
+      "args": ["/Users/IHRNAME/localresearch-mcp/launcher.py"]
+    }
+  }
+}
