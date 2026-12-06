@@ -75,7 +75,7 @@ Logs in <LR_HOME>: status.json, install.log, launcher.log, server.log, searxng/s
 1. Geladene Engines: `<LR_HOME>/searxng/settings.yml` (Vorlage config/searxng-settings.yml). Für Fortgeschrittene.
 2. Profile: `<LR_HOME>/profiles.yml` (YAML, aus config/profiles.yml kopiert, nie überschrieben; Änderungen wirken beim nächsten Aufruf ohne Neustart).
    Quellentypen: `wikipedia` (lang), `pubmed` (prefer), `searxng` (categories und/oder engines, lang).
-   Mitgeliefert: general, wiki, medical, science, dermatologie, news, deutsch.
+   Mitgeliefert: general, wiki, medizin, medical, science, news, deutsch (+ WikiDoc in medizin/medical).
 3. Aufrufparameter: `research(profile=..., engines=[...], categories=[...])`. engines/categories ERSETZEN die SearXNG-Einträge des Profils; PubMed/Wikipedia bleiben.
 Validierung: Namen nur [A-Za-z0-9 ._+-], max. 60 Zeichen, max. 10 Namen; Abgleich mit SearXNGs `/config` (sonst nur formale Prüfung + Hinweis);
 Profilname muss existieren; unbekannte Quellentypen werden abgelehnt; YAML nur per safe_load; PubMed-`prefer` wird wie Namen geprüft (verhindert Einschleusen in die Abfrage).
@@ -86,7 +86,7 @@ Ungeprüft: ob SearXNG `engines=` auch für `disabled` Engines akzeptiert; Schre
 Beobachtung (Test "Basalzellkarzinom Therapie", deutsche Anfrage): Treffer 2 hatte den Titel "[Not Available]", Treffer 3 war eine Fallserie mit schwacher Evidenz.
 Maßnahmen: Originaltitel (VernacularTitle); standardmäßig zuerst Suche mit Publikationstypen Practice Guideline, Guideline, Systematic Review, Meta-Analysis, Review und Auffüllen mit normalen Treffern
 (konfigurierbar mit `prefer`); Publikationstyp und Abstract-Hinweis im Text; englische Suchbegriffe über Tool-Beschreibung und System-Prompt.
-Ergebnis beim Nutzer (englische Anfrage, Profil dermatologie): Treffer 1 war das Leitlinien-Update 2023 (Practice Guideline, Review), Treffer 4 die Fassung 2019, Treffer 5 die AAD-Leitlinie 2018.
+Ergebnis beim Nutzer (englische Anfrage, Profil medizin): Treffer 1 war das Leitlinien-Update 2023 (Practice Guideline, Review), Treffer 4 die Fassung 2019, Treffer 5 die AAD-Leitlinie 2018.
 Offen: Volltext aus PubMed Central/Leitlinienregister (AWMF) als Quelle; Evidenzstufen.
 
 ### 4.5 Aufräumen von Prozessen (v0.3.4, beim Nutzer bestätigt)

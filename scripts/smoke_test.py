@@ -7,7 +7,7 @@ CASES = {
     "wiki": (["Basalzellkarzinom"], [], "wiki"),
     "pubmed": (["basal cell carcinoma treatment guideline"], [], "science"),
     "url": ([], ["https://de.wikipedia.org/wiki/Melanom"], "general"),
-    "derm": (["basal cell carcinoma treatment"], [], "dermatologie"),
+    "med": (["basal cell carcinoma treatment"], [], "medizin"),
 }
 
 async def main(which):

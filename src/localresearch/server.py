@@ -53,10 +53,10 @@ async def research(queries: list[str] | None = None, urls: list[str] | None = No
 
     Args:
         queries: bis zu 3 kurze Suchanfragen (Stichwörter, keine Patientendaten oder Vertrauliches).
-                 Für PubMed (Profile medical, science, dermatologie) möglichst ENGLISCHE Fachbegriffe verwenden,
+                 Für PubMed (Profile medizin, medical, science) möglichst ENGLISCHE Fachbegriffe verwenden,
                  z. B. "basal cell carcinoma treatment guideline".
         urls: bis zu 3 vollständige URLs, die direkt gelesen werden sollen.
-        profile: Name eines Quellenprofils (z. B. general, wiki, medical, science, dermatologie, news, deutsch).
+        profile: Name eines Quellenprofils (z. B. general, wiki, medizin, medical, science, news, deutsch).
                  Mit list_sources abrufbar.
         engines: optional; ersetzt die SearXNG-Quellen des Profils durch diese Engines (nur geladene Engines).
         categories: optional; ersetzt die SearXNG-Quellen des Profils durch diese Kategorien.

@@ -2,7 +2,7 @@
 
 | Dokument | Inhalt |
 |----------|--------|
-| [KONZEPT.md](KONZEPT.md) | Warum das System so gebaut ist, Architektur, Datenfluss, Designentscheidungen |
+| [KONZEPT.md](KONZEPT.md) | Architektur, Datenfluss, **SearXNG (Meta-Suche)** im Detail, Designentscheidungen |
 | [GUIDE.md](GUIDE.md) | Installation, Bedienung in AnythingLLM, Parameter, Fehlersuche |
 | [../PLAN.md](../PLAN.md) | Ursprünglicher Projektplan, Meilensteine, Risiken (intern/historisch) |
 | [../README.md](../README.md) | Kurzüberblick und Schnellstart |

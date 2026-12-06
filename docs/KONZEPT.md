@@ -7,7 +7,7 @@
 3. [Komponenten und Prozesse](#3-komponenten-und-prozesse)
 4. [Datenfluss einer Recherche](#4-datenfluss-einer-recherche)
 5. [Launcher: Stub, Installation, echter Server](#5-launcher-stub-installation-echter-server)
-6. [SearXNG als eigener Prozess](#6-searxng-als-eigener-prozess)
+6. [SearXNG: Was es ist und wie wir es nutzen](#6-searxng-was-es-ist-und-wie-wir-es-nutzen)
 7. [Quellen und Profile](#7-quellen-und-profile)
 8. [Sicherheit und Datenschutz](#8-sicherheit-und-datenschutz)
 9. [Grenzen des Ansatzes](#9-grenzen-des-ansatzes)
@@ -154,34 +154,109 @@ Marker-Dateien:
 
 ---
 
-## 6. SearXNG als eigener Prozess
+## 6. SearXNG: Was es ist und wie wir es nutzen
 
-- **Kein** `import searx` im MCP-Projekt.
-- Adapter: `sources/searxng_adapter.py` spricht nur **`/search?format=json`** und **`/config`**.
-- Start: Subprozess `python sx_runner.py <PPID>` → `searx.webapp`; Port aus `settings.runtime.yml` (Kopie der Nutzer-`settings.yml`).
-- **Fremddienst-Erkennung:** Nur HTTP 200 + JSON mit Schlüssel `results` gilt als SearXNG (Port 18888 Standard, siehe `LR_SEARXNG_PORT`).
+### 6.1 Was SearXNG ist
+
+**SearXNG** ist eine **Meta-Suchmaschine** (Such-Aggregator): ein Programm, das **lokal auf Ihrem Rechner** läuft und eine Suchanfrage an **mehrere Suchdienste gleichzeitig** weiterleitet — z. B. allgemeine Websuche (DuckDuckGo, Google CSE), Wissenschaft (arXiv, Semantic Scholar, Europe PMC) oder Nachrichten.
+
+| Eigenschaft | Bedeutung |
+|-------------|-----------|
+| **Meta-Suche** | Sie sprechen **einmal** mit SearXNG; SearXNG fragt viele **Engines** ab und fasst Treffer zusammen |
+| **Lokal** | Instanz nur auf `127.0.0.1` (bei uns Port **18888**), keine SearXNG-Cloud |
+| **Kein Volltext-Crawler** | SearXNG liefert pro Treffer typischerweise **Titel, URL, kurzes Snippet** — nicht den kompletten Artikel |
+| **AGPL** | Eigenes Open-Source-Projekt; deshalb getrenntes venv unter `LR_HOME/searxng`, nicht im MCP-Python-Paket |
+
+Offizielle Dokumentation: [docs.searxng.org](https://docs.searxng.org/)
+
+### 6.2 Rolle in localresearch-mcp
+
+SearXNG ist unsere **Websuche und breite Quellensuche**. Es ersetzt **nicht** PubMed oder Wikipedia — die haben **eigene APIs** mit strukturiertem Text (Abstracts, Intro-Absätze).
+
+```mermaid
+flowchart TB
+  Q[Suchanfrage aus research]
+  subgraph parallel [Parallel im Profil]
+    PM[PubMed API]
+    WI[Wikipedia API]
+    WD[WikiDoc MediaWiki API]
+    SX[SearXNG lokal]
+  end
+  subgraph engines [SearXNG fragt externe Engines ab]
+    E1[DuckDuckGo / Google CSE …]
+    E2[Semantic Scholar / arXiv …]
+    E3[PubMed als Engine optional]
+  end
+  SX --> E1
+  SX --> E2
+  SX --> E3
+  SX --> SN[Treffer: URL + Titel + Snippet]
+  SN --> FETCH[localresearch fetch_text]
+  FETCH --> PIPE[Auszug + Formatierung]
+  PM --> PIPE
+  WI --> PIPE
+  WD --> PIPE
+```
+
+**Ablauf konkret:**
+
+1. `searxng_adapter` ruft `GET /search?format=json&q=…` auf (optional `categories`, `engines`, `language`).
+2. SearXNG leitet die Anfrage an die konfigurierten Engines weiter und gibt eine **JSON-Liste** `results[]` zurück.
+3. Unser Server behandelt diese Treffer als **`web`** (nur Snippet): `research.py` lädt die **Ziel-URLs** nach (`fetch.py`), extrahiert HTML/PDF-Text, wählt Auszüge, dedupliziert.
+4. PubMed-, Wikipedia- und **WikiDoc**-Treffer mit fertigem Text umgehen diesen zweiten Schritt (**`direct`**).
+
+**Was SearXNG bei uns nicht tut:**
+
+- Keine Bewertung medizinischer Evidenz (das bleibt beim LLM + Mensch).
+- Kein Ersatz für gezielte PubMed-Strategie (`prefer`-Typen in `profiles.yml`).
+- Kein Umgehen von Bot-Schutz auf Zielseiten — wenn `fetch_text` scheitert, erscheint ein Hinweis im Tool-Ergebnis.
+
+### 6.3 Engines, Kategorien, drei Konfigurationsebenen
+
+| Begriff | Bedeutung |
+|---------|-----------|
+| **Engine** | Ein einzelner Such-Backend-Name in SearXNG (z. B. `duckduckgo`, `google scholar`, `pubmed`) — muss in SearXNG **geladen** sein |
+| **Kategorie** | Gruppe von Engines (z. B. `general`, `science`, `news`) — bequem für Profile |
+| **`settings.yml`** | Legt fest, **welche Engines überhaupt verfügbar** sind (`remove`/`keep_only`, disabled) |
+| **`profiles.yml`** | Legt fest, **welche Kategorien/Engines ein Profil** für `research` nutzt |
+| **`engines` / `categories` im Tool-Aufruf** | Ersetzen **nur** die SearXNG-Einträge des gewählten Profils für diesen einen Aufruf |
+
+Live-Liste: Tool `list_sources` (nach Start von SearXNG) — Kategorien und aktive Engine-Namen von `/config`.
+
+Beispiel Profil `medizin`: PubMed + **WikiDoc** (Arzt- und Patientenartikel) + Wikipedia **plus** SearXNG `science`/`general` für Leitlinien-Websites, Register und Nachrichten außerhalb von PubMed.
+
+### 6.4 Technische Einbindung (Prozess & API)
+
+- **Kein** `import searx` im MCP-Projekt — nur HTTP von `searxng_adapter.py`.
+- **Installation:** Launcher lädt SearXNG-Quelltext als Tarball nach `LR_HOME/searxng/src`, eigenes venv, startet `searx.webapp` über `sx_runner.py <MCP-PID>`.
+- **Port:** Standard **18888** (`LR_SEARXNG_PORT`); `settings.runtime.yml` setzt Port/`bind_address` beim Start, Nutzer-`settings.yml` bleibt unverändert.
+- **Erkennung:** Nur Antworten mit HTTP 200 und JSON-Schlüssel `results` gelten als SearXNG (Schutz vor „fremdem“ Dienst auf dem Port).
 
 **Aufräumen** (keine Zombie-Prozesse):
 
-1. MCP-Server beendet SearXNG bei Ende/Signal/Parent-Weg.
-2. `sx_runner` beendet sich, wenn **PPID** nicht mehr der MCP-Server ist.
+1. MCP-Server beendet den SearXNG-Subprozess bei Ende/Signal/Parent-Weg.
+2. `sx_runner` beendet sich, wenn die MCP-PID nicht mehr der Parent ist.
 3. Manuell: `launcher.py --stop` / `--stop alle`.
+
+**Datenschutz:** Suchbegriffe aus `research` gehen von SearXNG an die **konfigurierten externen Suchanbieter** (wie bei manueller Websuche). Keine Patientendaten in Anfragen verwenden.
 
 ---
 
 ## 7. Quellen und Profile
 
-Drei Ebenen (von stabil bis flexibel):
+Drei Ebenen (von stabil bis flexibel) — Details zu SearXNG siehe [Abschnitt 6](#6-searxng-was-es-ist-und-wie-wir-es-nutzen):
 
 | Ebene | Steuerung |
 |-------|-----------|
 | Geladene SearXNG-Engines | `LR_HOME/searxng/settings.yml` (Vorlage: `config/searxng-settings.yml`) |
-| **Profile** | `LR_HOME/profiles.yml` — z. B. `medical`, `dermatologie`, `news` |
+| **Profile** | `LR_HOME/profiles.yml` — z. B. `medizin`, `medical` (Alias), `news` |
 | Pro Aufruf | `engines` / `categories` **ersetzen** SearXNG-Anteile des Profils |
 
 Validierung in `profiles.py`: YAML nur `safe_load`, Namen zeichenbegrenzt, optional Abgleich mit SearXNG `/config`.
 
 **PubMed:** Bevorzugt Publikationstypen (Leitlinie, Review, …), optional `prefer` in YAML; englische Suchbegriffe empfohlen.
+
+**WikiDoc** ([wikidoc.org](https://www.wikidoc.org)): Eigenständiger Quelltyp `wikidoc` (kein SearXNG-Umweg). Suche über `action=opensearch`, Inhalt über `action=parse` (HTML → Text). Zu vielen Themen gibt es eine **Arztseite** (Basis-Titel) und eine **Patientenseite** mit Suffix `(patient information)`; in `profiles.yml` steuert `audience: physician | patient | both`. Die Seite ist **englisch** — Suchanfragen wie bei PubMed möglichst auf Englisch.
 
 ---
 
@@ -217,6 +292,6 @@ Validierung in `profiles.py`: YAML nur `safe_load`, Namen zeichenbegrenzt, optio
 | `fetch.py` | HTTP/PDF/HTML, Bot-Erkennung |
 | `security.py` | SSRF, robots |
 | `profiles.py` | YAML-Profile → Quellenobjekte |
-| `sources/*` | Wikipedia, PubMed, SearXNG |
+| `sources/*` | Wikipedia, WikiDoc, PubMed, SearXNG |
 
 Tests unter `tests/` dokumentieren erwartetes Verhalten (Pipeline, Launcher-Stub, SDK 1.x/2.x).

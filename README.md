@@ -24,7 +24,7 @@ SearXNG aktualisieren: Ordner `searxng` löschen + Refresh (Installation lädt e
 Alles entfernen: Ordner `LocalResearch` löschen.
 
 ## Was das Modell zu sehen bekommt (Kürzung, neu in 0.3.5)
-Rohausgabe ansehen: `python3 launcher.py --show "basal cell carcinoma treatment guideline" dermatologie` (Terminal, nicht im Chat).
+Rohausgabe ansehen: `python3 launcher.py --show "basal cell carcinoma treatment guideline" medizin` (Terminal, nicht im Chat).
 - Lange Dokumente (Leitlinien als PDF/HTML) werden NICHT mehr nur am Anfang abgeschnitten: Der Server wählt die Absätze, die zu den Suchbegriffen passen
   (bis `LR_MAX_CHARS_PER_PAGE`, Standard 6000 Zeichen), und markiert Auslassungen mit […]. Der erste Absatz bleibt als Kontext erhalten.
   Wer mehr will: `LR_MAX_CHARS_PER_PAGE=12000` (MCP-Konfiguration, "env"); größere Texte belasten den Kontext des Modells.
@@ -73,8 +73,8 @@ Leitlinienaussagen von Patientenseiten trennen. Bekannte Schwäche lokaler Model
 ## Quellen festlegen
 - **Profile:** `~/Library/Application Support/LocalResearch/profiles.yml` mit einem Texteditor bearbeiten
   (wird beim ersten Start aus `config/profiles.yml` kopiert, bleibt bei Updates erhalten; Änderungen gelten beim nächsten Aufruf).
-  Mitgeliefert: general, wiki, medical, science, dermatologie, news, deutsch.
-- **Pro Aufruf:** `research(..., profile="dermatologie")`; optional `engines=[...]` / `categories=[...]` ersetzen die SearXNG-Quellen des Profils.
+  Mitgeliefert: general, wiki, medizin, medical (Alias), science, news, deutsch.
+- **Pro Aufruf:** `research(..., profile="medizin")`; optional `engines=[...]` / `categories=[...]` ersetzen die SearXNG-Quellen des Profils.
   Beim Nutzer gelistet u. a.: Engines pubmed, europepmc, semantic scholar, arxiv, google scholar; Kategorien u. a. general, science, scientific publications, news.
 - **Übersicht:** Tool `list_sources` (nur lesend).
 - Welche Engines SearXNG lädt, steuert `searxng/settings.yml` (Vorlage: `config/searxng-settings.yml`).
@@ -85,7 +85,7 @@ python3 launcher.py --install          # Einrichtung im Vordergrund (Log: instal
 python3 launcher.py --status
 python3 launcher.py --check            # Python, Zustand, Import-Test, laufende Prozesse
 python3 launcher.py --selftest sources # danach: wiki, searxng, pubmed, derm, all
-python3 launcher.py --show "basal cell carcinoma treatment guideline" dermatologie > ~/Desktop/ergebnis.txt   # komplette Rohausgabe
+python3 launcher.py --show "basal cell carcinoma treatment guideline" medizin > ~/Desktop/ergebnis.txt   # komplette Rohausgabe
 python3 launcher.py --stop             # übrig gebliebenes SearXNG beenden (--stop alle: auch MCP-Server)
 python3 -m pip install pytest httpx pyyaml && python3 -m pytest
 python3 scripts/configure_anythingllm.py                  # optional: JSON-Eintrag setzen

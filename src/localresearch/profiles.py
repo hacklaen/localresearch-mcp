@@ -17,9 +17,10 @@ from . import config
 from .sources.pubmed import PubMed
 from .sources.searxng_adapter import SearXNG
 from .sources.wikipedia import Wikipedia
+from .sources.wikidoc import WikiDoc, AUDIENCES as WIKIDOC_AUDIENCES
 
 NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._+-]{0,59}$")
-SOURCE_TYPES = {"searxng", "wikipedia", "pubmed"}
+SOURCE_TYPES = {"searxng", "wikipedia", "pubmed", "wikidoc"}
 
 class ProfileError(ValueError):
     pass
@@ -48,6 +49,8 @@ def load_profiles(path: Path | None = None) -> dict:
                     check_names(s[key], key)
             if s.get("type") == "pubmed" and s.get("prefer"):
                 check_names(s["prefer"], "prefer")
+            if s.get("type") == "wikidoc" and s.get("audience") not in (None, *WIKIDOC_AUDIENCES):
+                raise ProfileError(f"Profil '{name}': wikidoc audience muss einer von {sorted(WIKIDOC_AUDIENCES)} sein")
     return profs
 
 def check_names(names, what: str) -> list[str]:
@@ -69,6 +72,8 @@ def _make(spec: dict):
     t = spec["type"]
     if t == "wikipedia":
         return Wikipedia(spec.get("lang", "de"))
+    if t == "wikidoc":
+        return WikiDoc(audience=spec.get("audience", "both"))
     if t == "pubmed":
         # prefer fehlt -> Standard (Leitlinien/Übersichten bevorzugt); prefer: [] schaltet es ab
         return PubMed(prefer=check_names(spec["prefer"], "prefer") if spec.get("prefer") else ([] if "prefer" in spec else None))
@@ -101,6 +106,8 @@ def describe(profiles: dict) -> str:
                 parts.append(f"searxng[{what}]")
             elif s["type"] == "wikipedia":
                 parts.append(f"wikipedia-{s.get('lang', 'de')}")
+            elif s["type"] == "wikidoc":
+                parts.append(f"wikidoc({s.get('audience', 'both')})")
             else:
                 parts.append(s["type"])
         lines.append(f"- {name}: {prof.get('description', '')} (Quellen: {', '.join(parts)})")

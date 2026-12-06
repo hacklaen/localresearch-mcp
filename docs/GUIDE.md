@@ -6,7 +6,7 @@
 2. [Schnellinstallation macOS ohne Terminal](#2-schnellinstallation-macos-ohne-terminal)
 3. [AnythingLLM einrichten](#3-anythingllm-einrichten)
 4. [Erster Start und Hintergrundinstallation](#4-erster-start-und-hintergrundinstallation)
-5. [Tools im Chat nutzen](#5-tools-im-chat-nutzen)
+5. [Tools im Chat nutzen](#5-tools-im-chat-nutzen) (inkl. [Was SearXNG macht](#was-searxng-in-diesem-projekt-macht))
 6. [Quellenprofile anpassen](#6-quellenprofile-anpassen)
 7. [System-Prompt für das Modell](#7-system-prompt-für-das-modell)
 8. [Umgebungsvariablen LR_*](#8-umgebungsvariablen-lr_)
@@ -108,12 +108,32 @@ Tool-Namen haben das Präfix `localresearch_` (Servername in der JSON-Config).
 
 **Beispiel-Prompts (Deutsch):**
 
-- „`@agent` Recherchiere mit Profil `dermatologie` und englischer PubMed-Anfrage: basal cell carcinoma treatment guideline.“
+- „`@agent` Recherchiere mit Profil `medizin` und englischer PubMed-Anfrage: basal cell carcinoma treatment guideline.“
 - „Nutze `localresearch_research` mit `profile=news` für aktuelle Meldungen zu …“
 
 **Limits (Standard):** bis 3 Suchanfragen, bis 3 direkte URLs, ~6 Treffer pro Suche — siehe [Umgebungsvariablen](#8-umgebungsvariablen-lr_).
 
 **Keine Patientendaten** oder vertraulichen Inhalte in `queries` eintragen.
+
+### Was SearXNG in diesem Projekt macht
+
+**SearXNG** ist die **lokale Meta-Suchmaschine** für Websuche und weitergefasste Quellen. Sie läuft nur auf Ihrem Mac (`127.0.0.1:18888`), wird vom MCP-Server bei Bedarf gestartet und ist **nicht** dasselbe wie PubMed oder Wikipedia.
+
+| Frage | Kurzantwort |
+|-------|-------------|
+| Was liefert SearXNG? | Liste von **Links** mit Titel und **kurzem Snippet** (Vorschautext) |
+| Was liefert unser Server danach? | Für diese Links holt `localresearch` den **Seitentext** (HTML/PDF), kürzt intelligent und gibt alles an das LLM weiter |
+| Warum nicht nur PubMed? | Leitlinien-PDFs, Behörden, Nachrichten, Register — vieles steht **nicht** als PubMed-Abstract bereit |
+| Wer sieht meine Suchbegriffe? | SearXNG leitet sie an die **eingebauten Such-Engines** weiter (DuckDuckGo, Scholar, …) — wie bei normaler Websuche |
+
+**Typischer Ablauf im Profil `medizin` / `medical`:**
+
+1. **PubMed** — strukturierte Abstracts (Leitlinien-Typen bevorzugt).
+2. **WikiDoc** — klinische Übersichten (optional Arzt- und Patientenfassung, `audience: both` in der Vorlage).
+3. **Wikipedia** — Einstiegsartikel (de/en).
+4. **SearXNG** — breite Suche (`science` / `general`), dann Volltext-Abruf der besten URLs durch unseren Server.
+
+Engines und Kategorien einsehen: `localresearch_list_sources`. Tiefergehend: [KONZEPT.md § 6](KONZEPT.md#6-searxng-was-es-ist-und-wie-wir-es-nutzen).
 
 ---
 
@@ -122,9 +142,19 @@ Tool-Namen haben das Präfix `localresearch_` (Servername in der JSON-Config).
 1. Datei: `~/Library/Application Support/LocalResearch/profiles.yml`
 2. Wird beim ersten Start aus `config/profiles.yml` **einmalig** kopiert; spätere Projekt-Updates überschreiben sie **nicht**.
 3. Änderungen gelten beim **nächsten** Tool-Aufruf ohne Server-Neustart.
-4. Mitgelieferte Profile u. a.: `general`, `wiki`, `medical`, `science`, `dermatologie`, `news`, `deutsch`.
+4. Mitgelieferte Profile u. a.: `general`, `wiki`, `medizin`, `medical`, `science`, `news`, `deutsch`. Das frühere Profil `dermatologie` entfällt — Inhalt liegt in `medizin` (lokal ggf. Profil umbenennen oder Block aus `config/profiles.yml` übernehmen).
 
-SearXNG-Engines global: `LR_HOME/searxng/settings.yml` (fortgeschritten; nach Änderung SearXNG neu starten lassen).
+**WikiDoc in `profiles.yml`:**
+
+```yaml
+- {type: wikidoc, audience: both}      # Arzt + Patient
+- {type: wikidoc, audience: physician} # nur Arztseiten
+```
+
+**SearXNG vs. Profil:**
+
+- `profiles.yml` steuert, **welche Kategorien/Engines** ein Profil für die Recherche **aufruft** (z. B. `categories: [science]`).
+- `LR_HOME/searxng/settings.yml` steuert, **welche Engines in SearXNG überhaupt geladen** sind (fortgeschritten). Nach Änderung dort SearXNG neu starten lassen (AnythingLLM neu verbinden oder `launcher.py --stop`).
 
 ---
 
@@ -169,7 +199,7 @@ python3 launcher.py --status      # status.json anzeigen
 python3 launcher.py --check       # Python, venv, Import, Prozesse
 python3 launcher.py --install     # Installation im Vordergrund
 python3 launcher.py --selftest all
-python3 launcher.py --show "basal cell carcinoma guideline" dermatologie
+python3 launcher.py --show "basal cell carcinoma guideline" medizin
 python3 launcher.py --stop          # SearXNG beenden
 python3 launcher.py --stop alle     # SearXNG + MCP-Server (nur nach Cmd+Q AnythingLLM)
 python3 -m pytest                   # nach pip install -e ".[dev]"
@@ -198,7 +228,7 @@ Version prüfen: `src/localresearch/__init__.py` oder `list_sources` / Logs.
 |---------|----------|
 | „Einrichtung läuft“ endlos | `status.json`, `install.log`; Internet; ggf. `python3 launcher.py --install` |
 | „Connection closed“ | `launcher.log`, `server.log` |
-| SearXNG / Port belegt | `LR_SEARXNG_PORT` ändern; `launchery.py --check`; Fremdprogramm auf Port |
+| SearXNG / Port belegt | `LR_SEARXNG_PORT` ändern; `launcher.py --check`; Fremdprogramm auf Port |
 | Tool nicht aufgerufen | Agent-Modus, Skills aktiv, Modell mit Tool-Calling, System-Prompt |
 | Alte Version läuft | Cmd+Q, `--stop alle`, Refresh, neuer Chat |
 | PySocks-Warnung | Harmlos ohne SOCKS-Proxy |
