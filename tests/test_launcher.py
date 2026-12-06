@@ -33,7 +33,9 @@ def test_stub_handshake_and_status(tmp_path):
     ])
     assert [o["id"] for o in out] == [1, 2, 3, 4]
     assert out[0]["result"]["protocolVersion"] == "2025-03-26"
-    assert {t["name"] for t in out[1]["result"]["tools"]} == {"research", "fetch_page", "list_sources"}
+    assert {t["name"] for t in out[1]["result"]["tools"]} == {
+        "research", "fetch_page", "list_sources", "sync_local_config",
+    }
     assert "Einrichtung" in out[2]["result"]["content"][0]["text"]
     assert out[3]["error"]["code"] == -32601
 

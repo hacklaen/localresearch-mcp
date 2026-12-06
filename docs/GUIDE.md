@@ -105,6 +105,7 @@ Tool-Namen haben das Präfix `localresearch_` (Servername in der JSON-Config).
 | `localresearch_list_sources` | Profile/Engines anzeigen | — |
 | `localresearch_research` | Aktuelle Fakten, Leitlinien, Studien | `queries`, `profile`, optional `urls`, `engines`, `categories` |
 | `localresearch_fetch_page` | Eine URL vollständiger lesen | `url` |
+| `localresearch_sync_local_config` | Vorlagen aus dem Projekt nach LR_HOME (nur wenn gewünscht) | `confirm: true`, optional Flags |
 
 **Beispiel-Prompts (Deutsch):**
 
@@ -141,8 +142,11 @@ Engines und Kategorien einsehen: `localresearch_list_sources`. Tiefergehend: [KO
 
 1. Datei: `~/Library/Application Support/LocalResearch/profiles.yml`
 2. Wird beim ersten Start aus `config/profiles.yml` **einmalig** kopiert; spätere Projekt-Updates überschreiben sie **nicht**.
-3. Änderungen gelten beim **nächsten** Tool-Aufruf ohne Server-Neustart.
-4. Mitgelieferte Profile u. a.: `general`, `wiki`, `medizin`, `medical`, `science`, `news`, `deutsch`. Das frühere Profil `dermatologie` entfällt — Inhalt liegt in `medizin` (lokal ggf. Profil umbenennen oder Block aus `config/profiles.yml` übernehmen).
+3. Nach einem **Repo-Update** mit neuen Standard-Profilen die lokale Kopie bewusst aktualisieren:
+   - Terminal: `python3 launcher.py --sync-config` (legt vor dem Überschreiben `profiles.yml.bak.<Zeitstempel>` an).
+   - Im Chat nur auf ausdrücklichen Wunsch: Tool `sync_local_config` mit `confirm: true` (optional `include_searxng_settings` für SearXNG-Vorlage; `secret_key` bleibt erhalten).
+4. Änderungen gelten beim **nächsten** Tool-Aufruf ohne Server-Neustart.
+5. Mitgelieferte Profile u. a.: `general`, `wiki`, `medizin`, `medical`, `science`, `news`, `deutsch`. Das frühere Profil `dermatologie` entfällt — Inhalt liegt in `medizin` (lokal ggf. Profil umbenennen oder Block aus `config/profiles.yml` übernehmen).
 
 **WikiDoc in `profiles.yml`:**
 
@@ -200,6 +204,7 @@ python3 launcher.py --check       # Python, venv, Import, Prozesse
 python3 launcher.py --install     # Installation im Vordergrund
 python3 launcher.py --selftest all
 python3 launcher.py --show "basal cell carcinoma guideline" medizin
+python3 launcher.py --sync-config   # profiles.yml aus Repo-Vorlage (mit Backup)
 python3 launcher.py --stop          # SearXNG beenden
 python3 launcher.py --stop alle     # SearXNG + MCP-Server (nur nach Cmd+Q AnythingLLM)
 python3 -m pytest                   # nach pip install -e ".[dev]"

@@ -24,7 +24,7 @@ Datenordner LR_HOME (Standard: ~/Library/Application Support/LocalResearch)
 
 Siehe auch: docs/KONZEPT.md (Architektur), docs/GUIDE.md (Installation).
 
-Terminal-Optionen: --install, --status, --check, --selftest, --show, --stop [alle]
+Terminal-Optionen: --install, --status, --check, --selftest, --show, --sync-config, --stop [alle]
 """
 import hashlib
 import json
@@ -264,6 +264,9 @@ TOOLS = [
      "inputSchema": {"type": "object", "properties": {"url": {"type": "string"}}, "required": ["url"]}},
     {"name": "list_sources", "description": "Listet Quellenprofile und Engines (Einrichtung läuft noch).",
      "inputSchema": {"type": "object", "properties": {}}},
+    {"name": "sync_local_config", "description": "LR_HOME aus Projekt-Vorlagen aktualisieren (Einrichtung läuft noch).",
+     "inputSchema": {"type": "object", "properties": {"confirm": {"type": "boolean"}},
+                      "required": ["confirm"]}},
 ]
 
 EXTRA = {"text": ""}
@@ -344,6 +347,12 @@ def main():
     if "--show" in args:
         rest = args[args.index("--show") + 1:]
         return subprocess.call([str(vpy(VENV)), "-W", "ignore", str(PROJECT / "scripts" / "show.py"), *rest], env=server_env())
+    if "--sync-config" in args:
+        idx = args.index("--sync-config")
+        allowed = {"--searxng-settings", "--no-backup", "--no-system-prompt"}
+        sync_args = [a for a in args[idx + 1 :] if a in allowed]
+        py = str(vpy(VENV)) if vpy(VENV).exists() else sys.executable
+        return subprocess.call([py, "-m", "localresearch.sync_config", *sync_args], env=server_env())
 
     llog(f"Start: {sys.executable} {sys.version.split()[0]}, Projekt {PROJECT}")
     ensure_profiles()

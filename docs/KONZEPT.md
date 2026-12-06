@@ -87,7 +87,7 @@ flowchart TB
 | **Launcher** | `launcher.py` | AnythingLLM startet nur einen **festen Befehl**; kein pip im Chat. Launcher nutzt nur die Stdlib und kann sofort antworten (Stub). |
 | **MCP-Server** | `src/localresearch/server.py` | Braucht `mcp`, `httpx`, … → eigenes **venv** unter `LR_HOME/venv`. |
 | **SearXNG** | `LR_HOME/searxng/` | AGPL-Projekt, eigene Abhängigkeiten → **eigenes venv**, kein Import im MCP-Code, nur HTTP JSON. |
-| **Nutzerdaten** | `LR_HOME/profiles.yml`, Logs, `status.json` | Konfiguration bleibt bei Updates des Projektordners erhalten. |
+| **Nutzerdaten** | `LR_HOME/profiles.yml`, Logs, `status.json` | Konfiguration bleibt bei Updates des Projektordners erhalten; `sync_local_config` / `launcher.py --sync-config` kopiert Vorlagen mit Backup nach. |
 
 `LR_HOME` (Standard): `~/Library/Application Support/LocalResearch/` — überschreibbar mit `LR_HOME`.
 

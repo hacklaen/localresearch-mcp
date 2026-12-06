@@ -22,7 +22,7 @@ def test_server_imports_with_both_sdk_versions(monkeypatch, kind):
     for k, v in _fake_mcp(kind).items():
         monkeypatch.setitem(sys.modules, k, v)
     srv = importlib.import_module("localresearch.server")
-    assert set(srv.mcp.tools) == {"research", "fetch_page", "list_sources"}
+    assert set(srv.mcp.tools) == {"research", "fetch_page", "list_sources", "sync_local_config"}
     assert "Jahr" in srv.research.__doc__ and "neueste" in srv.research.__doc__
     monkeypatch.setattr(srv, "install_cleanup", lambda: None)
     srv.main()

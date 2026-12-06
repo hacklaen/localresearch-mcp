@@ -15,6 +15,7 @@ Tools
 * ``research`` — Hauptpfad, ruft ``run_research`` auf.
 * ``fetch_page`` — eine URL ohne Suchpipeline (gleiche Formatierung).
 * ``list_sources`` — Profile + live SearXNG-Engineliste (nur lesend).
+* ``sync_local_config`` — Vorlagen aus dem Projekt nach LR_HOME (nur bei expliziter Nutzeranweisung).
 
 Tool-Docstrings sind Teil des Produkts: Sie steuern, wann lokale Modelle das Tool
 aufrufen und wie sie PubMed/Profile nutzen sollen.
@@ -37,6 +38,7 @@ except ImportError:
 
 from .research import run_research, list_sources_text
 from .sources import searxng_adapter
+from .sync_config import sync_local_config as do_sync_local_config
 
 mcp = _ServerClass("localresearch")
 
@@ -73,6 +75,39 @@ async def fetch_page(url: str) -> str:
 async def list_sources() -> str:
     """Listet verfügbare Quellenprofile sowie SearXNG-Kategorien und -Engines (nur lesend)."""
     return await list_sources_text()
+
+
+@mcp.tool()
+async def sync_local_config(
+    confirm: bool = False,
+    include_searxng_settings: bool = False,
+    include_system_prompt: bool = True,
+) -> str:
+    """Aktualisiert die lokale LR_HOME-Konfiguration aus den mitgelieferten Projekt-Vorlagen.
+
+    Standard: profiles.yml (und optional system_prompt.md nach LR_HOME). Vorhandene Dateien werden
+    vor dem Überschreiben als profiles.yml.bak.<Zeitstempel> gesichert.
+
+    NUR aufrufen, wenn der Nutzer das ausdrücklich wünscht (z. B. nach einem Server-Update mit neuen
+    Profilen). Nicht proaktiv oder „zur Sicherheit“ ausführen — damit gehen eventuelle manuelle
+    Anpassungen in profiles.yml verloren (Backups bleiben erhalten).
+
+    Args:
+        confirm: Muss True sein, sonst wird nichts geändert.
+        include_searxng_settings: Wenn True, searxng/settings.yml aus der Vorlage (secret_key bleibt).
+        include_system_prompt: Wenn True, system_prompt.md nach LR_HOME kopieren.
+    """
+    if not confirm:
+        return (
+            "Keine Änderung: confirm=False. Nur fortfahren, wenn der Nutzer die Vorlagen "
+            "bewusst über seine LR_HOME-Dateien legen will — dann confirm=True setzen."
+        )
+    return do_sync_local_config(
+        profiles=True,
+        system_prompt=include_system_prompt,
+        searxng_settings=include_searxng_settings,
+        backup=True,
+    )
 
 
 def shutdown(*_):
