@@ -1,4 +1,13 @@
-"""Quellenprofile aus profiles.yml (Nutzerdatei im Datenordner, sonst mitgelieferte Vorlage)."""
+"""Quellenprofile: YAML → konkrete Source-Objekte.
+
+Warum keine MCP-Tools zum Schreiben von Config?
+-----------------------------------------------
+Schreib-Tools wären Prompt-Injection- und Fehlkonfigurationsrisiko. Nutzer editieren
+``LR_HOME/profiles.yml`` lokal; ``load_profiles`` validiert beim **Lesen**.
+
+``engines`` / ``categories`` in ``research()`` ersetzen nur die SearXNG-Einträge des
+Profils; PubMed/Wikipedia bleiben unverändert (siehe ``build_sources``).
+"""
 import re
 from pathlib import Path
 

@@ -1,8 +1,30 @@
-"""MCP-Server (stdio) für AnythingLLM. Wird vom launcher.py gestartet, sobald die Umgebung fertig ist.
+"""MCP-Server über stdio — Schnittstelle zwischen AnythingLLM und der Recherche-Pipeline.
 
-Kompatibel mit dem MCP-Python-SDK 1.x (FastMCP) und 2.x (MCPServer, Modul mcp.server.mcpserver).
-Aufräumen: SearXNG wird beendet, wenn dieser Server endet (Programmende, SIGTERM/SIGHUP oder Verlust des Elternprozesses
-AnythingLLM); zusätzlich beendet sich SearXNG selbst, wenn dieser Server verschwindet (sx_runner.py)."""
+Start
+-----
+Wird nicht direkt von Nutzern gestartet, sondern vom ``launcher.py`` per ``execve``,
+sobald ``LR_HOME/venv`` bereit ist. Läuft als Kindprozess von AnythingLLM.
+
+MCP-SDK-Kompatibilität
+----------------------
+``mcp`` 1.x nutzt ``FastMCP``, 2.x ``MCPServer``. Import-Fallback vermeidet Pinning
+auf eine Hauptversion; siehe ``tests/test_server_compat.py``.
+
+Tools
+-----
+* ``research`` — Hauptpfad, ruft ``run_research`` auf.
+* ``fetch_page`` — eine URL ohne Suchpipeline (gleiche Formatierung).
+* ``list_sources`` — Profile + live SearXNG-Engineliste (nur lesend).
+
+Tool-Docstrings sind Teil des Produkts: Sie steuern, wann lokale Modelle das Tool
+aufrufen und wie sie PubMed/Profile nutzen sollen.
+
+Prozess-Lebensdauer
+-------------------
+AnythingLLM beendet den Server beim Schließen der stdio-Pipe. Zusätzlich:
+Signal SIGTERM/SIGHUP, Parent-Watcher und ``sx_runner`` verhindern hängende
+SearXNG-Prozesse (siehe ``install_cleanup`` und ``sources/sx_runner.py``).
+"""
 import os
 import signal
 import threading
@@ -44,6 +66,7 @@ async def research(queries: list[str] | None = None, urls: list[str] | None = No
 @mcp.tool()
 async def fetch_page(url: str) -> str:
     """Liest genau eine Webseite (HTML/Text/PDF) und liefert den bereinigten Text mit Quelle."""
+    # Keine Suchanfrage → kein keyword-basierter excerpt; nur MAX_CHARS_PER_PAGE am Anfang.
     return await run_research([], [url])
 
 @mcp.tool()
@@ -53,13 +76,14 @@ async def list_sources() -> str:
 
 
 def shutdown(*_):
-    """Beendet SearXNG und diesen Prozess sofort."""
+    """Beendet SearXNG und diesen Prozess sofort (kein normales Python-Shutdown bei MCP)."""
     try:
         searxng_adapter.stop()
     finally:
         os._exit(0)
 
 def _watch_parent(ppid: int, interval: float = 3.0):
+    """AnythingLLM-Prozess verschwunden → aufräumen (zusätzlich zu sx_runner PPID-Watch)."""
     while True:
         time.sleep(interval)
         if os.getppid() != ppid:

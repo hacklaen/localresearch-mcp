@@ -1,4 +1,11 @@
-"""Zentrale Parameter. Per Umgebungsvariable LR_<NAME> überschreibbar."""
+"""Zentrale Parameter und Pfade.
+
+Konvention: Umgebungsvariablen ``LR_<NAME>`` überschreiben Zahlenwerte (siehe ``_i``).
+Pfade trennen **Projekt** (``ROOT``, Code + Vorlagen) von **LR_HOME** (venv, Daten, Logs).
+
+In AnythingLLM werden ``env``-Einträge in der MCP-Server-JSON gesetzt — sie gelten nur
+für den vom Launcher gestarteten Serverprozess, nicht für den Launcher selbst.
+"""
 import os
 from pathlib import Path
 

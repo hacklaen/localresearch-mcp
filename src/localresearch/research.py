@@ -1,4 +1,18 @@
-"""Orchestrierung: eine deterministische Recherche-Pipeline."""
+"""Orchestrierung der deterministischen Recherche-Pipeline.
+
+Ablauf pro Suchanfrage (``_search_one``)
+----------------------------------------
+1. Parallel alle Quellen des Profils befragen (Wikipedia, PubMed, SearXNG, …).
+2. Treffer mit **vollem Text** (PubMed/Wikipedia) → ``direct`` — kein zweiter Seitenabruf.
+3. SearXNG-Snippets ohne Text → ``web`` → ``fetch_text`` mit Semaphore (``CONCURRENCY``).
+4. ``keyword_filter`` + ``dedup`` auf Web-Treffern; Fehler in ``notes`` (max. 5 sichtbar).
+5. ``excerpt`` für lange Texte; ``meta['excerpted']`` verhindert doppeltes Kürzen in ``format_results``.
+
+``run_research`` baut einen oder mehrere Blöcke (pro Query + optional URL-Block) und
+übergibt alles an ``pipeline.format_results`` (inkl. ``LR_MAX_TOTAL_CHARS``).
+
+``warnings`` an ``search()``: Quellen können Hinweise anfügen (PubMed-API, Wikipedia-Filter).
+"""
 import asyncio
 import re
 import httpx
@@ -14,6 +28,7 @@ from .sources.searxng_adapter import fetch_available
 URL_RE = re.compile(r"^https?://", re.I)
 
 async def _fetch_one(client, sem, d: Doc):
+    """Einzelne URL laden; bei Fehler ``d.meta['error']`` setzen und None zurückgeben."""
     async with sem:
         try:
             d.text, d.url = await fetch_text(client, d.url)
@@ -32,6 +47,7 @@ async def _search_one(client, sem, query: str, srcs, notes: list[str]) -> list[D
             if msg not in notes:
                 notes.append(msg)
             continue
+        # Wikipedia/PubMed liefern Text → direct; reine Such-Snippets → später fetch
         (direct if any(d.text for d in r) else web).extend(r)
     web = keyword_filter(dedup(web), query)[: config.MAX_URLS_TO_TRY]
     fetched = [d for d in await asyncio.gather(*(_fetch_one(client, sem, d) for d in web)) if d]
@@ -44,6 +60,7 @@ async def _search_one(client, sem, query: str, srcs, notes: list[str]) -> list[D
             notes.append(f"Seite nicht lesbar: {d.url} ({err})")
     if len(skipped) > 5:
         notes.append(f"{len(skipped) - 5} weitere Seiten nicht lesbar.")
+    # Direkttreffer nicht aus der Trefferzahl streichen (Leitlinien aus PubMed bleiben erhalten)
     docs = dedup(direct + fetched)[: config.MAX_RESULTS_TARGET + len(direct)]
     for d in docs:
         if d.text:
@@ -69,6 +86,7 @@ async def run_research(queries, urls, profile: str = "general", engines=None, ca
         if queries:
             try:
                 profiles = load_profiles()
+                # Engineliste nur holen, wenn Override-Parameter gesetzt (Validierung)
                 available = await fetch_available(client) if (engines or categories) else None
                 if (engines or categories) and available is None:
                     notes.append("SearXNG-Engineliste nicht abrufbar; Namen nur formal geprüft. " + searxng_adapter.LAST_ERROR["text"])

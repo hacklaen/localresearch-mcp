@@ -1,17 +1,30 @@
 #!/usr/bin/env python3
-"""Einstiegspunkt für AnythingLLM (nur Python-Standardbibliothek). Version 0.3.6
+"""AnythingLLM-Einstiegspunkt — bewusst nur Python-Standardbibliothek (Version 0.3.6).
 
-Beim ersten Start:
-  1. startet er sofort einen kleinen MCP-Stub (damit AnythingLLM nicht in einen Timeout läuft),
-  2. richtet im Hintergrund (ohne Terminal) zwei getrennte Umgebungen ein:
-       <LR_HOME>/venv           -> unser MCP-Server und seine Pakete
-       <LR_HOME>/searxng/       -> SearXNG als eigenes Projekt (Quelltext + eigenes venv)
-  3. startet nach dem nächsten "Refresh"/Neustart den echten Server.
-Abstürze werden in <LR_HOME>/launcher.log bzw. server.log festgehalten; vor dem Start des echten Servers prüft der
-Launcher, ob dessen Umgebung importierbar ist. Bei einem Fehler läuft der Stub weiter und nennt den Fehler im Tool-Ergebnis,
-statt die Verbindung zu schließen.
-LR_HOME = ~/Library/Application Support/LocalResearch (per Umgebungsvariable änderbar).
-Optionen (nur für Terminal-Nutzer): --install, --status, --check, --selftest, --show, --stop [alle]
+Warum diese Datei existiert
+---------------------------
+AnythingLLM startet MCP-Server als **einen festen Shell-Befehl** ohne venv-Aktivierung.
+Der Launcher muss daher ohne vorinstallierte Abhängigkeiten starten und trotzdem sofort
+auf stdio antworten (sonst Timeout beim ersten Start).
+
+Zwei Phasen
+-----------
+1. **MCP-Stub** (dieses Skript): Minimaler JSON-RPC (initialize, tools/list, tools/call).
+   Jeder Tool-Aufruf liefert einen lesbaren Statustext aus status.json / install.log.
+2. **Echter Server** (``localresearch.server`` im LR_HOME-venv): Wird per ``os.execve``
+   gestartet, sobald venv + SearXNG fertig sind und der Importtest grün ist.
+
+Datenordner LR_HOME (Standard: ~/Library/Application Support/LocalResearch)
+-------------------------------------------------------------------------
+  venv/          MCP-Server-Pakete (mcp, httpx, …)
+  searxng/       SearXNG-Quelltext + eigenes venv (wird nicht importiert)
+  profiles.yml   Quellenprofile (vom Nutzer editierbar)
+  status.json    installing | ready | failed
+  *.log          Diagnose ohne Terminal
+
+Siehe auch: docs/KONZEPT.md (Architektur), docs/GUIDE.md (Installation).
+
+Terminal-Optionen: --install, --status, --check, --selftest, --show, --stop [alle]
 """
 import hashlib
 import json
@@ -35,6 +48,7 @@ LAUNCHER_LOG, SERVER_LOG = HOME / "launcher.log", HOME / "server.log"
 CORE_OK, SX_OK = HOME / "core.ok", SX / "sx.ok"
 PROFILES_USER, PROFILES_DEFAULT = HOME / "profiles.yml", PROJECT / "config" / "profiles.yml"
 
+# Pip-Anforderungen des MCP-venv. Hash in core.ok → bei Änderung automatische Neuinstallation.
 REQS = ["mcp>=1.2,<3", "httpx>=0.27", "trafilatura>=1.12", "pypdf>=4.0", "pyyaml>=6.0"]
 SX_BUILD = ["pip", "setuptools", "wheel", "pyyaml", "msgspec", "typing-extensions", "pybind11"]
 # Gepinnt auf master-Stand 2026-12-06; andere Version: LR_SEARXNG_TARBALL (danach searxng-Ordner löschen)
@@ -138,6 +152,7 @@ def stop_processes(patterns):
 
 
 def safe_extract_strip1(tar_path, dest):
+    """SearXNG-Tarball entpacken: oberstes Verzeichnis entfernen, Symlinks/Traversal verweigern."""
     dest.mkdir(parents=True, exist_ok=True)
     root = dest.resolve()
     with tarfile.open(tar_path) as tf:
@@ -173,6 +188,7 @@ def check_core_importable():
 
 
 def install():
+    """Idempotente Erstinstallation (Vordergrund). Hintergrund nutzt dieselbe Logik via --install."""
     HOME.mkdir(parents=True, exist_ok=True)
     if lock_alive():
         return 0
@@ -236,6 +252,8 @@ def start_background_install():
 
 
 # ---------- MCP-Stub (JSON-RPC, zeilenweise über stdio) ----------
+# Kein MCP-SDK: AnythingLLM spricht Newline-delimited JSON. Notifications ohne id ignorieren wir.
+# Tool-Schemas entsprechen dem echten Server, damit clients die gleichen Namen sehen.
 TOOLS = [
     {"name": "research", "description": "Recherche im Internet/Wissensquellen (Einrichtung läuft noch).",
      "inputSchema": {"type": "object", "properties": {"queries": {"type": "array", "items": {"type": "string"}},
@@ -264,6 +282,7 @@ def status_text():
     return f"Einrichtung wird gestartet. Details: {LOG}"
 
 def stub_server():
+    """Blockiert auf stdin bis AnythingLLM die Pipe schließt; ersetzt den echten Server in der Einrichtungsphase."""
     def send(obj):
         sys.stdout.write(json.dumps(obj, ensure_ascii=False) + "\n")
         sys.stdout.flush()
@@ -300,6 +319,7 @@ def clear_stale_failure():
 
 
 def main():
+    """Normalfall ohne CLI-Args: Stub oder execve in localresearch.server."""
     args = sys.argv[1:]
     if "--install" in args:
         return install()

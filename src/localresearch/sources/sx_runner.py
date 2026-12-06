@@ -1,7 +1,17 @@
-"""Startet SearXNG und beendet sich selbst, sobald der aufrufende MCP-Server nicht mehr lebt (keine Zombie-Prozesse).
+"""SearXNG-Wrapper: startet ``searx.webapp`` und beendet sich ohne Zombies.
 
-Aufruf (mit dem Python von SearXNG): python sx_runner.py <PID des Elternprozesses> [Modul, Standard searx.webapp]
-Nur Standardbibliothek."""
+Wird mit dem **SearXNG-venv-Python** gestartet (siehe ``searxng_adapter.ensure_running``).
+Argument 1 ist die PID des MCP-Server-Prozesses zum Startzeitpunkt.
+
+Warum PPID-Watch?
+-----------------
+AnythingLLM beendet den MCP-Server abrupt (Pipe zu). Signale erreichen SearXNG nicht
+immer zuverlässig. Dieser Wrapper vergleicht ``os.getppid()`` alle ``LR_WATCH_INTERVAL``
+Sekunden (Standard 2) mit der übergebenen PID und beendet die ganze Prozessgruppe via
+``os._exit``, wenn der Parent gewechselt hat (Reparenting nach MCP-Ende).
+
+Nur Standardbibliothek — der Launcher darf diese Datei nicht importieren.
+"""
 import os
 import runpy
 import sys

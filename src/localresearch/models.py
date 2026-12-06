@@ -1,3 +1,9 @@
+"""Gemeinsames Datenmodell für alle Quellen.
+
+Ein ``Doc`` durchläuft die Pipeline: Suche → optional Fetch → excerpt → format_results.
+``meta`` trägt Fehler vom Fetch, PMID, oder Flags wie ``excerpted`` ohne das Schema
+für jede Quelle zu verändern.
+"""
 from dataclasses import dataclass, field
 
 @dataclass

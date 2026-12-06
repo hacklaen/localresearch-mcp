@@ -2,7 +2,7 @@
 
 Lokaler MCP-Server (Python) für AnythingLLM + LM Studio: deterministische Recherche über
 SearXNG (eigener Prozess, ohne Docker), Wikipedia, PubMed und direkten URL-Abruf. Lizenz: AGPL-3.0.
-Konzept und Details: `PLAN.md`.
+**Dokumentation:** [docs/KONZEPT.md](docs/KONZEPT.md) (Architektur), [docs/GUIDE.md](docs/GUIDE.md) (Installation & Bedienung), interner Plan: [PLAN.md](PLAN.md).
 
 ## Installation ohne Terminal (macOS)
 1. Python per Finder installieren: `.pkg` von python.org/downloads/macos laden, doppelklicken

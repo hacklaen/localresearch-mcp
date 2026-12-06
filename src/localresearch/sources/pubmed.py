@@ -1,4 +1,13 @@
-"""PubMed über NCBI E-Utilities. Bevorzugt optional Leitlinien/Übersichtsarbeiten (Publikationstypen)."""
+"""PubMed über NCBI E-Utilities (esearch + efetch XML).
+
+Qualitätsstrategie
+------------------
+Zuerst Suche mit ``prefer``-Publikationstypen (Leitlinie, Review, …), dann Auffüllen
+mit normalen Treffern. ``[Not Available]``-Titel werden durch ``VernacularTitle`` ersetzt.
+
+Treffer landen als **direct** Docs mit vollem Abstract-Text — kein ``fetch_text`` nötig.
+``warnings`` meldet API-Probleme bei der Prefer-Suche, ohne die Hauptsuche abzubrechen.
+"""
 import xml.etree.ElementTree as ET
 
 import httpx

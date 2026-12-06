@@ -1,4 +1,17 @@
-"""Seitenabruf + Textextraktion (HTML, Text, PDF)."""
+"""HTTP-Abruf und Extraktion (HTML via trafilatura, PDF via pypdf).
+
+Redirects werden **manuell** gefolgt (``follow_redirects=False``), damit jede Ziel-URL
+erneut ``check_url`` durchläuft.
+
+Bot-Schutz
+----------
+Viele Leitlinien-Server liefern kurze HTML-Seiten (Anubis, Cloudflare). ``looks_like_bot_page``
+verwirft sie früh, damit sie nicht als „Treffer mit Text“ ins Modell gelangen.
+
+Größenlimits
+------------
+``MAX_BYTES`` beim Streamen; ``MAX_PDF_PAGES`` begrenzt PDFs (Leitlinien können lang sein).
+"""
 import io
 import logging
 import re
@@ -34,7 +47,7 @@ def _extract_pdf(data: bytes) -> str:
     return "\n".join((page.extract_text() or "") for page in reader.pages[: config.MAX_PDF_PAGES])
 
 async def fetch_text(client: httpx.AsyncClient, url: str) -> tuple[str, str]:
-    """Gibt (Text, finale URL) zurück. Wirft bei Fehlern/Blockaden."""
+    """Gibt (bereinigter Text, finale URL nach Redirects) zurück."""
     cur = url
     for _ in range(config.MAX_REDIRECTS + 1):
         check_url(cur)

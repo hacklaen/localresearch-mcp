@@ -1,4 +1,19 @@
-"""Einzige Stelle, die SearXNG kennt (eigener Prozess, HTTP/JSON)."""
+"""SearXNG-Integration ausschließlich über HTTP (kein ``import searx``).
+
+Warum Subprozess
+----------------
+SearXNG ist AGPL, hat ein eigenes venv unter ``LR_HOME/searxng`` und eine instabile
+„als Bibliothek importieren“-Story. Stabil bleibt nur die JSON-API.
+
+``ensure_running``
+------------------
+* Prüft mit ``/search?format=json``, ob auf dem Port **echtes** SearXNG läuft.
+* Schreibt ``settings.runtime.yml`` (Port/bind) ohne die Nutzer-``settings.yml`` zu ändern.
+* ``LAST_ERROR`` wird in Tool-Hinweisen an das Modell weitergereicht.
+
+``_log_handle`` wird in ``stop()`` geschlossen, damit der SearXNG-Subprozess keine offene
+Log-Datei zurücklässt.
+"""
 import asyncio
 import atexit
 import os

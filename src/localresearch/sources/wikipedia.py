@@ -1,3 +1,13 @@
+"""Wikipedia-API (generator=search + extracts).
+
+Liefert Intro-Text direkt als ``Doc.text`` → **direct**-Pfad in ``research._search_one``.
+
+Sprachfilter
+------------
+Bei ``lang=de`` und englisch aussehender Query (``query_looks_english``) werden Treffer
+ohne Stichwort in Titel/Text verworfen — bekannte Fehlerrate der deutschen Wikipedia
+bei englischen medizinischen Anfragen.
+"""
 import httpx
 from ..models import Doc
 from ..pipeline import keyword_filter, query_looks_english

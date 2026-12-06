@@ -1,4 +1,15 @@
-"""Dedup, Ranking, Zeitfilter, Auszüge, Formatierung."""
+"""Deterministische Textverarbeitung zwischen Quellen und MCP-Antwort.
+
+Designentscheidungen (c't-Ansatz)
+---------------------------------
+* **dedup** normalisiert URLs (Tracking-Parameter weg) — gleiche Seite von mehreren Engines.
+* **keyword_filter** verwirft irrelevante Snippets; Titel gewichtet doppelt.
+* **excerpt** wählt Absätze per Stichwort-Stems (nicht LLM), weil Leitlinien-PDFs
+  am Dokumentanfang oft nur Autoren/Abstract enthalten.
+* **format_results** kennzeichnet Ausgabe als untrusted und begrenzt ``LR_MAX_TOTAL_CHARS``.
+
+``doc_body`` + ``meta['excerpted']``: verhindert doppeltes ``truncate`` nach ``excerpt``.
+"""
 import re
 from datetime import date
 from urllib.parse import urlparse, urlunparse, parse_qsl, urlencode

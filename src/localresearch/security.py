@@ -1,4 +1,17 @@
-"""SSRF-Schutz und robots.txt."""
+"""SSRF-Schutz und robots.txt vor jedem externen Abruf.
+
+``check_url``
+-------------
+Wird für **jede** URL und **jeden Redirect-Schritt** in ``fetch_text`` aufgerufen.
+Nur ``http``/``https``; DNS-Auflösung muss auf **global routable** IPs zeigen (kein
+127.0.0.1, RFC1918, Link-Local). DNS-Rebinding zwischen Schritten ist nicht vollständig
+ausgeschlossen — bewusst dokumentierte Grenze.
+
+``robots_allowed``
+------------------
+Pro Origin gecacht; fehlende robots.txt → Abruf erlaubt. Entspricht „ehrlichem“ Crawling
+trotz MCP-Nutzung durch ein Einzelplatz-LLM.
+"""
 import ipaddress
 import socket
 from urllib.parse import urlparse, urljoin
@@ -9,6 +22,7 @@ import httpx
 from . import config
 
 class BlockedURL(Exception):
+    """Nutzer-/Modell-sichtbar über fetch-Fehler in research.notes."""
     pass
 
 def check_url(url: str) -> str:
