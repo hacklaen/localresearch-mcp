@@ -58,7 +58,8 @@ class PubMed:
         s.raise_for_status()
         return s.json()["esearchresult"].get("idlist", [])
 
-    async def search(self, client: httpx.AsyncClient, query: str, *, recent: bool = False, limit: int = 5) -> list[Doc]:
+    async def search(self, client: httpx.AsyncClient, query: str, *, recent: bool = False, limit: int = 5,
+                     warnings: list[str] | None = None) -> list[Doc]:
         common = {"tool": "localresearch-mcp"}
         if config.NCBI_EMAIL:
             common["email"] = config.NCBI_EMAIL
@@ -66,7 +67,11 @@ class PubMed:
         if self.prefer:
             try:
                 ids = await self._esearch(client, preferred_term(query, self.prefer), max(2, limit // 2 + 1), recent, common)
-            except Exception:
+            except Exception as e:
+                if warnings is not None:
+                    msg = f"PubMed (bevorzugte Publikationstypen): {e}"
+                    if msg not in warnings:
+                        warnings.append(msg)
                 ids = []
         for i in await self._esearch(client, query, limit, recent, common):
             if i not in ids:

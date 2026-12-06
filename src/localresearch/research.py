@@ -24,7 +24,7 @@ async def _fetch_one(client, sem, d: Doc):
 
 async def _search_one(client, sem, query: str, srcs, notes: list[str]) -> list[Doc]:
     recent = wants_recent(query)
-    res = await asyncio.gather(*(s.search(client, query, recent=recent) for s in srcs), return_exceptions=True)
+    res = await asyncio.gather(*(s.search(client, query, recent=recent, warnings=notes) for s in srcs), return_exceptions=True)
     direct, web = [], []
     for s, r in zip(srcs, res):
         if isinstance(r, Exception):
@@ -46,7 +46,9 @@ async def _search_one(client, sem, query: str, srcs, notes: list[str]) -> list[D
         notes.append(f"{len(skipped) - 5} weitere Seiten nicht lesbar.")
     docs = dedup(direct + fetched)[: config.MAX_RESULTS_TARGET + len(direct)]
     for d in docs:
-        d.text = excerpt(d.text, query)
+        if d.text:
+            d.text = excerpt(d.text, query)
+            d.meta["excerpted"] = True
     return docs
 
 async def run_research(queries, urls, profile: str = "general", engines=None, categories=None) -> str:
@@ -89,6 +91,10 @@ async def list_sources_text() -> str:
     except ProfileError as e:
         return f"FEHLER: {e}"
     out = ["Profile (Parameter 'profile'):", describe(profiles)]
+    if config.NCBI_EMAIL:
+        out.append(f"PubMed: NCBI-Kontakt (LR_NCBI_EMAIL): {config.NCBI_EMAIL}")
+    else:
+        out.append("PubMed: LR_NCBI_EMAIL ist nicht gesetzt (NCBI empfiehlt eine Kontakt-Adresse für E-Utilities).")
     async with httpx.AsyncClient(headers={"User-Agent": config.USER_AGENT}) as client:
         av = await fetch_available(client)
     if av:

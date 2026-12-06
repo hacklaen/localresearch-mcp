@@ -1,12 +1,14 @@
 import httpx
 from ..models import Doc
+from ..pipeline import keyword_filter, query_looks_english
 
 class Wikipedia:
     def __init__(self, lang: str):
         self.lang = lang
         self.name = f"wikipedia-{lang}"
 
-    async def search(self, client: httpx.AsyncClient, query: str, *, recent: bool = False, limit: int = 3) -> list[Doc]:
+    async def search(self, client: httpx.AsyncClient, query: str, *, recent: bool = False, limit: int = 3,
+                     warnings: list[str] | None = None) -> list[Doc]:
         r = await client.get(
             f"https://{self.lang}.wikipedia.org/w/api.php",
             params={"action": "query", "format": "json", "generator": "search", "gsrsearch": query,
@@ -22,4 +24,10 @@ class Wikipedia:
             if text:
                 docs.append(Doc(title=p["title"], url=f"https://{self.lang}.wikipedia.org/?curid={p['pageid']}",
                                 text=text, source=self.name))
+        if self.lang == "de" and query_looks_english(query):
+            before = len(docs)
+            docs = keyword_filter(docs, query)
+            dropped = before - len(docs)
+            if dropped and warnings is not None:
+                warnings.append(f"wikipedia-{self.lang}: {dropped} themenfremde Treffer (englische Anfrage) verworfen")
         return docs

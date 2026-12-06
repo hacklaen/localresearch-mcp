@@ -15,6 +15,7 @@ from ..models import Doc
 
 RUNNER = Path(__file__).resolve().parent / "sx_runner.py"
 _proc: subprocess.Popen | None = None
+_log_handle = None
 _lock = asyncio.Lock()
 LAST_ERROR = {"text": ""}
 
@@ -37,18 +38,23 @@ def log_tail(n: int = 600) -> str:
 
 def stop() -> None:
     """Beendet den von uns gestarteten SearXNG-Prozess (wird bei Programmende und bei Signalen aufgerufen)."""
-    global _proc
+    global _proc, _log_handle
     p, _proc = _proc, None
-    if p is None or p.poll() is not None:
-        return
-    try:
-        p.terminate()
+    if p is not None and p.poll() is None:
         try:
-            p.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            p.kill()
-    except Exception:
-        pass
+            p.terminate()
+            try:
+                p.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                p.kill()
+        except Exception:
+            pass
+    if _log_handle is not None:
+        try:
+            _log_handle.close()
+        except Exception:
+            pass
+        _log_handle = None
 
 atexit.register(stop)
 
@@ -73,7 +79,7 @@ def write_runtime_settings() -> str:
     return str(config.SEARXNG_RUNTIME_SETTINGS)
 
 async def ensure_running(client: httpx.AsyncClient) -> bool:
-    global _proc
+    global _proc, _log_handle
     async with _lock:
         LAST_ERROR["text"] = ""
         if await _alive(client):
@@ -91,9 +97,9 @@ async def ensure_running(client: httpx.AsyncClient) -> bool:
                                   f"Anderen Port wählen: Umgebungsvariable LR_SEARXNG_PORT.")
             return False
         env = {**os.environ, "SEARXNG_SETTINGS_PATH": write_runtime_settings()}
-        log = open(config.SEARXNG_LOG, "ab")
+        _log_handle = open(config.SEARXNG_LOG, "ab")
         _proc = subprocess.Popen([str(py), str(RUNNER), str(os.getpid())], cwd=str(config.SEARXNG_DIR),
-                                 env=env, stdout=log, stderr=log, stdin=subprocess.DEVNULL)
+                                 env=env, stdout=_log_handle, stderr=_log_handle, stdin=subprocess.DEVNULL)
         for _ in range(40):
             await asyncio.sleep(1)
             if _proc.poll() is not None:
@@ -129,7 +135,8 @@ class SearXNG:
         label = ",".join(self.engines) or ",".join(self.categories)
         self.name = f"searxng[{label}]"
 
-    async def search(self, client: httpx.AsyncClient, query: str, *, recent: bool = False, limit: int = 10) -> list[Doc]:
+    async def search(self, client: httpx.AsyncClient, query: str, *, recent: bool = False, limit: int = 10,
+                     warnings: list[str] | None = None) -> list[Doc]:
         if not await ensure_running(client):
             raise RuntimeError("SearXNG nicht verfügbar: " + (LAST_ERROR["text"] or "unbekannte Ursache"))
         params = {"q": query, "format": "json", "language": self.lang}

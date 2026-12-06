@@ -47,6 +47,26 @@ def test_preferred_hits_come_first_and_are_deduplicated():
     assert [d.meta["pmid"] for d in docs] == ["2", "1", "3"]
     assert any("[pt]" in t for t in calls) and len(calls) == 2
 
+def test_prefer_query_failure_adds_warning():
+    calls = []
+
+    def handler(req):
+        p = dict(req.url.params)
+        if "esearch" in req.url.path and "[pt]" in p["term"]:
+            return httpx.Response(500, text="err")
+        if "esearch" in req.url.path:
+            return httpx.Response(200, json={"esearchresult": {"idlist": ["1"]}})
+        return httpx.Response(200, text=wrap(art("1")))
+
+    warnings = []
+
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
+            return await pm.PubMed().search(c, "bcc", warnings=warnings)
+
+    docs = asyncio.run(go())
+    assert docs and any("bevorzugte" in w for w in warnings)
+
 def test_prefer_off_does_single_query():
     calls = []
     async def go():

@@ -1,4 +1,4 @@
-# localresearch-mcp (v0.3.5)
+# localresearch-mcp (v0.3.6)
 
 Lokaler MCP-Server (Python) für AnythingLLM + LM Studio: deterministische Recherche über
 SearXNG (eigener Prozess, ohne Docker), Wikipedia, PubMed und direkten URL-Abruf. Lizenz: AGPL-3.0.
@@ -20,7 +20,7 @@ Konzept und Details: `PLAN.md`.
 Daten: `~/Library/Application Support/LocalResearch/` (Finder: Cmd+Shift+G)
 - `status.json` (installing / ready / failed), `install.log` (Installation), `launcher.log` (Start/Abstürze), `server.log` (Fehler des Servers)
 - `venv/` (Server-Umgebung), `searxng/` (SearXNG-Projekt, `searxng.log`), `profiles.yml` (Quellenprofile)
-SearXNG aktualisieren: Ordner `searxng` löschen + Refresh. Server-Umgebung neu aufbauen: Ordner `venv` und Datei `core.ok` löschen + AnythingLLM neu starten.
+SearXNG aktualisieren: Ordner `searxng` löschen + Refresh (Installation lädt einen gepinnten Stand von GitHub; anderes Archiv: `LR_SEARXNG_TARBALL`). Server-Umgebung neu aufbauen: Ordner `venv` und Datei `core.ok` löschen + AnythingLLM neu starten.
 Alles entfernen: Ordner `LocalResearch` löschen.
 
 ## Was das Modell zu sehen bekommt (Kürzung, neu in 0.3.5)
@@ -31,6 +31,8 @@ Rohausgabe ansehen: `python3 launcher.py --show "basal cell carcinoma treatment 
 - PDFs werden bis `LR_MAX_PDF_PAGES` (Standard 40) gelesen (vorher 15 Seiten).
 - Bot-Schutzseiten ("Dein Browser wird geprüft", "Just a moment", Captcha) werden erkannt, verworfen und im Hinweis genannt.
 - Für vollständigen Text einer Seite: Tool `fetch_page` (ein Dokument, gekürzt auf `LR_MAX_CHARS_PER_PAGE` vom Anfang; ohne Stichwort-Auszug, weil keine Suchanfrage mitgegeben wird), oder die URL im Browser öffnen.
+- Gesamtausgabe aller Treffer ist auf `LR_MAX_TOTAL_CHARS` begrenzt (Standard 24.000 Zeichen); weitere Treffer werden im Hinweis genannt.
+- Bei englischer Suchanfrage filtert die deutsche Wikipedia themenfremde Treffer (Stichwort-Treffer in Titel/Text).
 - Hinweise des Modells beachten: Das Modell kann Treffer ignorieren oder falsch gewichten; prüfen Sie wichtige Aussagen in den Quellen.
 
 ## Keine Zombie-Prozesse
@@ -90,13 +92,13 @@ python3 scripts/configure_anythingllm.py                  # optional: JSON-Eintr
 ```
 
 ## Konfiguration
-Umgebungsvariablen `LR_*` (siehe `src/localresearch/config.py`), z. B. `LR_MAX_CHARS_PER_PAGE=8000`, `LR_MAX_PDF_PAGES=60`,
-`LR_HOME`, `LR_SEARXNG_PORT`, `LR_SEARXNG_AUTOSTART=0`, `LR_NCBI_EMAIL=<ihre Adresse>`.
+Umgebungsvariablen `LR_*` (siehe `src/localresearch/config.py`), z. B. `LR_MAX_CHARS_PER_PAGE=8000`, `LR_MAX_TOTAL_CHARS=24000`, `LR_MAX_PDF_PAGES=60`,
+`LR_HOME`, `LR_SEARXNG_PORT`, `LR_SEARXNG_TARBALL`, `LR_SEARXNG_AUTOSTART=0`, `LR_NCBI_EMAIL=<ihre Adresse>` (wird auch in `list_sources` gemeldet).
 Umgebungsvariablen gehören in den Eintrag der MCP-Konfiguration unter "env" (`"env": {"LR_MAX_CHARS_PER_PAGE": "8000"}`).
 
 ## Status
-v0.3.5 – 62 Unit-Tests laufen (Pipeline, Auszüge, Bot-Seiten, Sicherheit, Profile, Launcher, SDK 1.x/2.x-Kompatibilität mit nachgebauten Modulen,
-SearXNG-Adapter, PubMed mit nachgebautem Netzwerk, Aufräumen von Prozessen).
+v0.3.6 – u. a. Gesamtlängen-Limit (`LR_MAX_TOTAL_CHARS`), SearXNG-Tarball-Pin, `mcp>=1.2,<3`, Wikipedia-Filter bei englischen Anfragen,
+PubMed-Warnungen bei API-Fehlern, GitHub Actions (`pytest` auf Python 3.11/3.13). Abhängigkeit `mcp` 1.x und 2.x.
 Beim Nutzer bestätigt (v0.3.3/0.3.4): Installation (Python 3.15.2), mcp 2.x, SearXNG auf 18888, `list_sources` und `research` in AnythingLLM,
 Aufräumen beim Beenden von AnythingLLM, PubMed-Treffer mit bevorzugten Typen (Leitlinie Update 2023 an erster Stelle).
 NICHT getestet: Auszugsauswahl an echten Leitlinien-PDFs, Wirkung des neuen System-Prompts auf das Modell, `engines=`-Verhalten.

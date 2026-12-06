@@ -1,6 +1,10 @@
 import pytest
+from localresearch import config
 from localresearch.models import Doc
-from localresearch.pipeline import normalize_url, dedup, keyword_filter, wants_recent, truncate
+from localresearch.pipeline import (
+    normalize_url, dedup, keyword_filter, wants_recent, truncate,
+    query_looks_english, doc_body, format_results,
+)
 from localresearch.security import check_url, BlockedURL
 
 def test_normalize_strips_tracking():
@@ -25,6 +29,31 @@ def test_recent():
 
 def test_truncate():
     assert len(truncate("wort " * 100, 50)) <= 55
+
+@pytest.mark.parametrize("q,en", [
+    ("basal cell carcinoma guideline", True),
+    ("Melanom Therapie Leitlinie", False),
+    ("am", False),
+])
+def test_query_looks_english(q, en):
+    assert query_looks_english(q) is en
+
+def test_doc_body_skips_second_truncate_when_excerpted():
+    d = Doc("t", "https://x", text="x" * 8000, meta={"excerpted": True})
+    assert len(doc_body(d)) == 8000
+
+def test_doc_body_truncates_unexcerpted_text(monkeypatch):
+    monkeypatch.setattr(config, "MAX_CHARS_PER_PAGE", 80)
+    d = Doc("t", "https://x", text="wort " * 100)
+    assert len(doc_body(d)) <= 85
+
+def test_format_results_total_char_cap(monkeypatch):
+    monkeypatch.setattr(config, "MAX_TOTAL_CHARS", 800)
+    monkeypatch.setattr(config, "MAX_CHARS_PER_PAGE", 200)
+    blocks = [("Suche", [Doc(f"T{i}", f"https://{i}.example", text="inhalt " * 40) for i in range(8)])]
+    out = format_results(blocks, [])
+    assert len(out) <= 900
+    assert "LR_MAX_TOTAL_CHARS" in out
 
 @pytest.mark.parametrize("u", ["file:///etc/passwd", "ftp://x.de", "http://127.0.0.1:8080", "http://localhost/", "http://192.168.1.1/", "http://169.254.169.254/"])
 def test_ssrf_blocked(u):

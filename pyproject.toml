@@ -1,11 +1,11 @@
 [project]
 name = "localresearch-mcp"
-version = "0.3.5"
+version = "0.3.6"
 description = "Lokaler MCP-Server für deterministische Recherche (SearXNG, Wikipedia, PubMed, URL-Abruf)"
 requires-python = ">=3.11"
 license = { text = "AGPL-3.0-or-later" }
 dependencies = [
-  "mcp>=1.2",
+  "mcp>=1.2,<3",
   "httpx>=0.27",
   "trafilatura>=1.12",
   "pypdf>=4.0",

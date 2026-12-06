@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Einstiegspunkt für AnythingLLM (nur Python-Standardbibliothek). Version 0.3.5
+"""Einstiegspunkt für AnythingLLM (nur Python-Standardbibliothek). Version 0.3.6
 
 Beim ersten Start:
   1. startet er sofort einen kleinen MCP-Stub (damit AnythingLLM nicht in einen Timeout läuft),
@@ -35,9 +35,13 @@ LAUNCHER_LOG, SERVER_LOG = HOME / "launcher.log", HOME / "server.log"
 CORE_OK, SX_OK = HOME / "core.ok", SX / "sx.ok"
 PROFILES_USER, PROFILES_DEFAULT = HOME / "profiles.yml", PROJECT / "config" / "profiles.yml"
 
-REQS = ["mcp>=1.2", "httpx>=0.27", "trafilatura>=1.12", "pypdf>=4.0", "pyyaml>=6.0"]
+REQS = ["mcp>=1.2,<3", "httpx>=0.27", "trafilatura>=1.12", "pypdf>=4.0", "pyyaml>=6.0"]
 SX_BUILD = ["pip", "setuptools", "wheel", "pyyaml", "msgspec", "typing-extensions", "pybind11"]
-SX_URL = os.environ.get("LR_SEARXNG_TARBALL", "https://github.com/searxng/searxng/archive/refs/heads/master.tar.gz")
+# Gepinnt auf master-Stand 2026-12-06; andere Version: LR_SEARXNG_TARBALL (danach searxng-Ordner löschen)
+SX_URL = os.environ.get(
+    "LR_SEARXNG_TARBALL",
+    "https://github.com/searxng/searxng/archive/41017942909eb759cf3f0ed820d7b8001582ef0a.tar.gz",
+)
 MIN_PY = (3, 11)
 IMPORT_CHECK = "import mcp, httpx, yaml, trafilatura, pypdf, localresearch.server"
 SX_PATTERNS = ("sx_runner.py", "searx.webapp")
@@ -277,7 +281,7 @@ def stub_server():
         if method == "initialize":
             ver = (msg.get("params") or {}).get("protocolVersion", "2024-11-05")
             send({"jsonrpc": "2.0", "id": mid, "result": {"protocolVersion": ver, "capabilities": {"tools": {}},
-                  "serverInfo": {"name": "localresearch-setup", "version": "0.3.5"}}})
+                  "serverInfo": {"name": "localresearch-setup", "version": "0.3.6"}}})
         elif method == "tools/list":
             send({"jsonrpc": "2.0", "id": mid, "result": {"tools": TOOLS}})
         elif method == "tools/call":
