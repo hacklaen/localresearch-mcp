@@ -1,2 +1,4 @@
-"""localresearch-mcp — lokaler MCP-Recherche-Server (Paketversion für Diagnose)."""
-__version__ = "0.3.6"
+"""localresearch-mcp — lokaler MCP-Recherche-Server."""
+from .version import __version__
+
+__all__ = ["__version__"]

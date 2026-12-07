@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AnythingLLM-Einstiegspunkt — bewusst nur Python-Standardbibliothek (Version 0.3.6).
+"""AnythingLLM-Einstiegspunkt — bewusst nur Python-Standardbibliothek (Paketversion: siehe src/localresearch/version.py).
 
 Warum diese Datei existiert
 ---------------------------
@@ -28,6 +28,7 @@ Terminal-Optionen: --install, --status, --check, --selftest, --show, --sync-conf
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -37,6 +38,15 @@ import traceback
 from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parent
+VERSION_FILE = PROJECT / "src" / "localresearch" / "version.py"
+
+
+def pkg_version() -> str:
+    try:
+        m = re.search(r'__version__\s*=\s*["\']([^"\']+)', VERSION_FILE.read_text(encoding="utf-8"))
+        return m.group(1) if m else "unknown"
+    except OSError:
+        return "unknown"
 HOME = Path(os.environ.get("LR_HOME") or Path.home() / "Library" / "Application Support" / "LocalResearch")
 VENV = HOME / "venv"
 SX = HOME / "searxng"
@@ -302,7 +312,7 @@ def stub_server():
         if method == "initialize":
             ver = (msg.get("params") or {}).get("protocolVersion", "2024-11-05")
             send({"jsonrpc": "2.0", "id": mid, "result": {"protocolVersion": ver, "capabilities": {"tools": {}},
-                  "serverInfo": {"name": "localresearch-setup", "version": "0.3.6"}}})
+                  "serverInfo": {"name": "localresearch-setup", "version": pkg_version()}}})
         elif method == "tools/list":
             send({"jsonrpc": "2.0", "id": mid, "result": {"tools": TOOLS}})
         elif method == "tools/call":
@@ -331,6 +341,7 @@ def main():
     if "--stop" in args:
         return stop_processes(ALL_PATTERNS if "alle" in args else SX_PATTERNS)
     if "--check" in args:
+        print(f"localresearch-mcp {pkg_version()}")
         print(f"Launcher-Python: {sys.executable} {sys.version.split()[0]}\nDatenordner: {HOME}")
         print(f"core_ready={core_ready()} sx_ready={sx_ready()}")
         if vpy(VENV).exists():

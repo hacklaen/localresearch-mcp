@@ -70,6 +70,8 @@ def searxng_template_path() -> Path:
 # Abwärtskompatibilität (Tests/Doku-Migration); nicht mehr für load_profiles.
 PROFILES_USER = PROFILES_LEGACY
 
-USER_AGENT = "Mozilla/5.0 (compatible; localresearch-mcp/0.3; +local)"
+from .version import __version__
+
+USER_AGENT = f"Mozilla/5.0 (compatible; localresearch-mcp/{__version__}; +local)"
 NEWS_WORDS = ("news", "neues", "aktuell", "latest", "neueste", "heute")
 NCBI_EMAIL = os.environ.get("LR_NCBI_EMAIL", "")

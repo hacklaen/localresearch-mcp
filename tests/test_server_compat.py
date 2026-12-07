@@ -3,7 +3,7 @@ import pytest
 
 def _fake_mcp(kind):
     class Srv:
-        def __init__(self, name): self.name = name; self.tools = {}
+        def __init__(self, name, **kwargs): self.name = name; self.tools = {}
         def tool(self):
             return lambda f: (self.tools.__setitem__(f.__name__, f), f)[1]
         def run(self, transport): self.ran = transport

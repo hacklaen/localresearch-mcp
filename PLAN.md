@@ -1,6 +1,6 @@
 # Projektplan: Lokaler Recherche-MCP-Server (Arbeitstitel "localresearch-mcp")
 
-Stand: 06.12.2026 | Version: 1.1 | Status: Code v0.3.5 geschrieben (62 Unit-Tests ok). Beim Nutzer bestätigt: Installation unter Python 3.15.2, Server mit mcp 2.x, SearXNG auf Port 18888, list_sources und research in AnythingLLM, Aufräumen beim Beenden von AnythingLLM. Offen: Wirkung der neuen Auszugsauswahl und des erweiterten System-Prompts.
+Stand: 06.12.2026 | Version: 1.2 (Plan) / **Release 1.0.0** | Status: Paket **1.0.0** (83 Unit-Tests ok). Konfiguration in `config/` + `config-local/`, WikiDoc, Profil `medizin`, `deploy_config` / `--sync-config`, Versionsanzeige über `version.py`, `list_sources`, `--check`, MCP `serverInfo`.
 
 ## 1. Ziel
 Ein eigener MCP-Server in Python, der einem lokalen LLM (LM Studio) in AnythingLLM verlässliche Recherche im Internet und in
@@ -229,6 +229,7 @@ Komponenten: python.org-Python 3.11+ (empfohlen 3.13); curl/tar (in macOS); Anyt
 - 06.12.2026 v0.9: Code 0.3.3: SearXNG-Port 18888, Fremddienst-Erkennung, settings.runtime.yml, Log-Auszug im Tool-Ergebnis, veralteten status.json-Fehler löschen.
 - 06.12.2026 v1.0: Code 0.3.4: PubMed (Originaltitel, bevorzugte Publikationstypen, Typ-/Abstract-Hinweise), Prozess-Aufräumen (sx_runner, Signale, `--stop`), `--show`.
 - 06.12.2026 v1.1: Code 0.3.5: Auszugsauswahl statt Anfangs-Kürzung, Bot-Schutzseiten verwerfen, PDF bis 40 Seiten, pypdf-Warnungen aus, erweiterter System-Prompt und Tool-Beschreibung (Art/Jahr, neueste Fassung, Widersprüche); Tests (62); Beobachtungen aus Live-Tests (Abschnitte 4.4–4.6, Risiken).
+- 06.12.2026 **Release 1.0.0**: Konfiguration im Projekt (`config/`, `config-local/`), WikiDoc, Profil `medizin`, SearXNG-Engine-Referenz, `deploy_config`, zentrale Version (`version.py`, `list_sources`, `--check`, User-Agent, MCP `version=`); Tests (83).
 
 ## 16. Quellen
 - c't 2026, Heft 23, "Zukunftswissen" (Dennis Schirrmacher)

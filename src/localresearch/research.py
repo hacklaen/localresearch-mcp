@@ -24,6 +24,7 @@ from .pipeline import dedup, keyword_filter, wants_recent, format_results, excer
 from .profiles import ProfileError, load_profiles, build_sources, describe
 from .sources import searxng_adapter
 from .sources.searxng_adapter import fetch_available
+from .version import __version__
 
 URL_RE = re.compile(r"^https?://", re.I)
 
@@ -108,7 +109,7 @@ async def list_sources_text() -> str:
         profiles = load_profiles()
     except ProfileError as e:
         return f"FEHLER: {e}"
-    out = ["Profile (Parameter 'profile'):", describe(profiles)]
+    out = [f"localresearch-mcp {__version__}", "", "Profile (Parameter 'profile'):", describe(profiles)]
     if config.NCBI_EMAIL:
         out.append(f"PubMed: NCBI-Kontakt (LR_NCBI_EMAIL): {config.NCBI_EMAIL}")
     else:

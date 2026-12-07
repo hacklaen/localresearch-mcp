@@ -39,8 +39,9 @@ except ImportError:
 from .research import run_research, list_sources_text
 from .sources import searxng_adapter
 from .sync_config import deploy_config
+from .version import __version__
 
-mcp = _ServerClass("localresearch")
+mcp = _ServerClass("localresearch", version=__version__)
 
 @mcp.tool()
 async def research(queries: list[str] | None = None, urls: list[str] | None = None, profile: str = "general",

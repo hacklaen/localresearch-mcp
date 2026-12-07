@@ -1,4 +1,4 @@
-# localresearch-mcp (v0.3.6)
+# localresearch-mcp (v1.0.0)
 
 Lokaler MCP-Server (Python) für AnythingLLM + LM Studio: deterministische Recherche über
 SearXNG (eigener Prozess, ohne Docker), Wikipedia, PubMed und direkten URL-Abruf. Lizenz: AGPL-3.0.
@@ -65,7 +65,7 @@ Leitlinienaussagen von Patientenseiten trennen. Bekannte Schwäche lokaler Model
 - "Connection closed": Launcher/Server abgestürzt -> `launcher.log` und `server.log` lesen.
 - `No module named 'mcp.server.fastmcp'`: MCP-SDK 2.x; ab v0.3.2 unterstützt der Server SDK 1.x und 2.x.
 - `list_sources` zeigt "SearXNG ist nicht verfügbar. Grund: ...": Der Grund steht im Text.
-- Alte Version läuft noch: AnythingLLM mit Cmd+Q beenden, `launcher.py --stop alle`, neu starten (mit `--check` Prozesse prüfen); Version in `src/localresearch/__init__.py`.
+- Alte Version läuft noch: AnythingLLM mit Cmd+Q beenden, `launcher.py --stop alle`, neu starten; Version: `python3 launcher.py --check` (erste Zeile) oder Tool `list_sources` (erste Zeile). Kanonische Quelle: `src/localresearch/version.py`.
 - Tool meldet "Einrichtung läuft/abgeschlossen/fehlgeschlagen": `status.json` und `install.log` lesen, danach Neustart + Refresh.
 - Befehle wie `--show` gehören ins Terminal, nicht in den Chat; im Terminal gerade Anführungszeichen " verwenden (keine typografischen).
 - Warnungen im Terminal zu PySocks/SOCKS sind harmlos.
@@ -82,7 +82,7 @@ Leitlinienaussagen von Patientenseiten trennen. Bekannte Schwäche lokaler Model
 ```bash
 python3 launcher.py --install          # Einrichtung im Vordergrund (Log: install.log)
 python3 launcher.py --status
-python3 launcher.py --check            # Python, Zustand, Import-Test, laufende Prozesse
+python3 launcher.py --check            # Paketversion, Python, Zustand, Import-Test, Prozesse
 python3 launcher.py --selftest sources # danach: wiki, searxng, pubmed, derm, all
 python3 launcher.py --show "basal cell carcinoma treatment guideline" medizin > ~/Desktop/ergebnis.txt   # komplette Rohausgabe
 python3 launcher.py --stop             # übrig gebliebenes SearXNG beenden (--stop alle: auch MCP-Server)
@@ -95,13 +95,13 @@ Umgebungsvariablen `LR_*` (siehe `src/localresearch/config.py`), z. B. `LR_MAX_C
 `LR_HOME`, `LR_SEARXNG_PORT`, `LR_SEARXNG_TARBALL`, `LR_SEARXNG_AUTOSTART=0`, `LR_NCBI_EMAIL=<ihre Adresse>` (wird auch in `list_sources` gemeldet).
 Umgebungsvariablen gehören in den Eintrag der MCP-Konfiguration unter "env" (`"env": {"LR_MAX_CHARS_PER_PAGE": "8000"}`).
 
-## Status
-v0.3.6 – u. a. Gesamtlängen-Limit (`LR_MAX_TOTAL_CHARS`), SearXNG-Tarball-Pin, `mcp>=1.2,<3`, Wikipedia-Filter bei englischen Anfragen,
-PubMed-Warnungen bei API-Fehlern, GitHub Actions (`pytest` auf Python 3.11/3.13). Abhängigkeit `mcp` 1.x und 2.x.
-Beim Nutzer bestätigt (v0.3.3/0.3.4): Installation (Python 3.15.2), mcp 2.x, SearXNG auf 18888, `list_sources` und `research` in AnythingLLM,
-Aufräumen beim Beenden von AnythingLLM, PubMed-Treffer mit bevorzugten Typen (Leitlinie Update 2023 an erster Stelle).
-NICHT getestet: Auszugsauswahl an echten Leitlinien-PDFs, Wirkung des neuen System-Prompts auf das Modell, `engines=`-Verhalten.
-Bekannt: Wikipedia liefert bei englischen Anfragen auf der deutschen Wikipedia teils themenfremde Treffer (z. B. Brachytherapie, Nierenzellkarzinom).
+## Version
+
+**1.0.0** — Konfiguration im Projektordner (`config/` + `config-local/`), WikiDoc, Profil `medizin`, SearXNG-Engine-Referenz in `docs/`, zentrale Versionsdatei `src/localresearch/version.py`.
+
+Sichtbar für Nutzer: erste Zeile von `list_sources`, `launcher.py --check`, MCP `serverInfo` beim Start (AnythingLLM abhängig vom Client).
+
+Beim Release: `version.py` und `pyproject.toml` gemeinsam anheben (`pytest tests/test_version.py`).
 
 ## Lizenz
 Copyright (C) 2026 hacklaen.

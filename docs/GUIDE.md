@@ -309,7 +309,7 @@ python3 -m pytest                   # nach pip install -e ".[dev]"
 | **SearXNG** neu | `LR_HOME/searxng` löschen → Refresh |
 | **Alles entfernen** | Gesamten Ordner `LocalResearch` löschen |
 
-Version prüfen: `src/localresearch/__init__.py` oder `list_sources` / Logs.
+Version prüfen: `python3 launcher.py --check` (erste Zeile), Tool `list_sources` (erste Zeile: `localresearch-mcp 1.0.0`), oder `src/localresearch/version.py` (einzige Quelle beim Release).
 
 ---
 
