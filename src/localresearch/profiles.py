@@ -3,7 +3,7 @@
 Warum keine MCP-Tools zum Schreiben von Config?
 -----------------------------------------------
 Schreib-Tools wären Prompt-Injection- und Fehlkonfigurationsrisiko. Nutzer editieren
-``LR_HOME/profiles.yml`` lokal; ``load_profiles`` validiert beim **Lesen**.
+``config-local/profiles.yml`` (optional) bzw. ``config/profiles.yml``; ``load_profiles`` validiert beim **Lesen**.
 
 ``engines`` / ``categories`` in ``research()`` ersetzen nur die SearXNG-Einträge des
 Profils; PubMed/Wikipedia bleiben unverändert (siehe ``build_sources``).
@@ -26,7 +26,7 @@ class ProfileError(ValueError):
     pass
 
 def profiles_path() -> Path:
-    return config.PROFILES_USER if config.PROFILES_USER.exists() else config.PROFILES_DEFAULT
+    return config.profiles_effective_path()
 
 def load_profiles(path: Path | None = None) -> dict:
     p = path or profiles_path()

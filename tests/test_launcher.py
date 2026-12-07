@@ -39,13 +39,9 @@ def test_stub_handshake_and_status(tmp_path):
     assert "Einrichtung" in out[2]["result"]["content"][0]["text"]
     assert out[3]["error"]["code"] == -32601
 
-def test_stub_copies_default_profiles_once(tmp_path):
+def test_stub_does_not_copy_profiles_to_lrhome(tmp_path):
     _run(tmp_path, [{"jsonrpc": "2.0", "id": 1, "method": "ping"}])
-    f = tmp_path / "profiles.yml"
-    assert f.exists() and "medizin" in f.read_text()
-    f.write_text("profiles: {custom: {sources: [{type: pubmed}]}}")
-    _run(tmp_path, [{"jsonrpc": "2.0", "id": 1, "method": "ping"}])
-    assert "custom" in f.read_text()
+    assert not (tmp_path / "profiles.yml").exists()
 
 def test_failed_status_is_reported(tmp_path):
     (tmp_path / "status.json").write_text(json.dumps({"state": "failed", "step": "SearXNG", "detail": "boom"}))

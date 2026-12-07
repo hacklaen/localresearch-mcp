@@ -1,6 +1,6 @@
-# Quellenprofile. Diese Datei wird beim ersten Start nach
-#   ~/Library/Application Support/LocalResearch/profiles.yml
-# kopiert; DORT bearbeiten (Änderungen gelten sofort beim nächsten Aufruf, kein Neustart nötig).
+# Quellenprofile (Server-Defaults). Eigene dauerhafte Anpassungen: config-local/profiles.yml
+# (hat Vorrang). Änderungen gelten beim nächsten Tool-Aufruf ohne Neustart.
+# Vor git pull: config/ und config-local/ sichern.
 #
 # Quellentypen:
 #   type: wikipedia  lang: de|en|...

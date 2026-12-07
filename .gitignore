@@ -10,3 +10,5 @@ build/
 .coverage
 htmlcov/
 Ohne Titel/
+config-local/*
+!config-local/README.md

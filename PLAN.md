@@ -41,7 +41,7 @@ LM Studio (Port 1234) bleibt unabhängig; der MCP-Server spricht nicht mit dem L
 ### 4.1 Selbstinstallation und Robustheit (Launcher)
 Problem: AnythingLLM startet MCP-Server nur mit einem lokal vorhandenen Befehl und installiert nichts selbst; die Erst-Installation
 dauert Minuten (Timeout-Risiko). Lösung: `launcher.py` ist der einzige Eintrag in der MCP-Konfiguration.
-1. Prüfen: core_ready (venv + Marker `core.ok` mit Hash der Abhängigkeiten) und sx_ready (SearXNG installiert); `profiles.yml` aus Vorlage kopieren, falls fehlend.
+1. Prüfen: core_ready und sx_ready; Profile aus `config/` bzw. `config-local/`; SearXNG-`settings.yml` per deploy_config nach LR_HOME.
 2. Falls etwas fehlt und keine Installation läuft: Hintergrundprozess `launcher.py --install` (eigene Session, ohne Terminal; Sperre `install.lock` mit PID).
 3. Server-Umgebung fertig: Importtest (`import mcp, httpx, yaml, trafilatura, pypdf, localresearch.server` im venv-Python);
    bei Erfolg: veralteten Fehler "Server-Umgebung" in status.json löschen, dann `os.execve` in den echten Server (stderr in server.log);
@@ -73,7 +73,7 @@ Logs in <LR_HOME>: status.json, install.log, launcher.log, server.log, searxng/s
 
 ### 4.3 Quellenauswahl
 1. Geladene Engines: `<LR_HOME>/searxng/settings.yml` (Vorlage config/searxng-settings.yml). Für Fortgeschrittene.
-2. Profile: `<LR_HOME>/profiles.yml` (YAML, aus config/profiles.yml kopiert, nie überschrieben; Änderungen wirken beim nächsten Aufruf ohne Neustart).
+2. Profile: `config/profiles.yml` + optional `config-local/profiles.yml` (Overrides). Deploy: `--sync-config` (SearXNG nach LR_HOME).
    Quellentypen: `wikipedia` (lang), `pubmed` (prefer), `searxng` (categories und/oder engines, lang).
    Mitgeliefert: general, wiki, medizin, medical, science, news, deutsch (+ WikiDoc in medizin/medical).
 3. Aufrufparameter: `research(profile=..., engines=[...], categories=[...])`. engines/categories ERSETZEN die SearXNG-Einträge des Profils; PubMed/Wikipedia bleiben.
@@ -145,7 +145,7 @@ localresearch-mcp/
   scripts/ smoke_test.py, show.py, configure_anythingllm.py (optional)
   tests/ test_pipeline.py, test_excerpt.py, test_profiles.py, test_pubmed.py, test_launcher.py, test_server_compat.py, test_searxng_adapter.py, test_cleanup.py
 Daten (außerhalb): ~/Library/Application Support/LocalResearch/
-  venv/, searxng/ (src/, venv/, settings.yml, settings.runtime.yml, searxng.log, sx.ok, .source), profiles.yml, core.ok, status.json, install.log, launcher.log, server.log, install.lock
+  venv/, searxng/ (...), core.ok, status.json, logs — keine profiles.yml mehr
 ```
 
 ## 10. Meilensteine
@@ -210,7 +210,7 @@ Arbeitsregel: Nach jeder Code-Änderung wird IMMER das komplette Projekt als ZIP
 5. Wenn Installation fertig: AnythingLLM mit Cmd+Q beenden, neu starten, Refresh, neuer Chat; MCP-Tools unter Agent Skills AKTIVIEREN.
    Test: `@agent Rufe das Tool localresearch_list_sources auf und gib die Rückgabe unverändert wieder.`
 6. Bei Problemen: Tool-Meldung lesen; im Finder (Cmd+Shift+G) `~/Library/Application Support/LocalResearch` öffnen: status.json, install.log, launcher.log, server.log, searxng/searxng.log.
-7. Quellen anpassen: `<LR_HOME>/profiles.yml` im Texteditor bearbeiten; im Chat Profil nennen.
+7. Quellen anpassen: `config-local/profiles.yml` oder `config/profiles.yml`; nach Update `--sync-config`.
 8. LM Studio: lokalen Server starten, Modell laden, Kontext >= 32K; System-Prompt aus config/system_prompt.md im Workspace (nach Updates neu einfügen).
 Update bei Code-Änderung: AnythingLLM mit Cmd+Q beenden, Projektordner durch das neue ZIP ersetzen (Daten in LocalResearch bleiben erhalten),
 optional `python3 launcher.py --stop alle`, AnythingLLM neu starten, Refresh, neuer Chat; Version prüfen: src/localresearch/__init__.py.

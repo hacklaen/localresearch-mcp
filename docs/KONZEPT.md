@@ -87,7 +87,8 @@ flowchart TB
 | **Launcher** | `launcher.py` | AnythingLLM startet nur einen **festen Befehl**; kein pip im Chat. Launcher nutzt nur die Stdlib und kann sofort antworten (Stub). |
 | **MCP-Server** | `src/localresearch/server.py` | Braucht `mcp`, `httpx`, … → eigenes **venv** unter `LR_HOME/venv`. |
 | **SearXNG** | `LR_HOME/searxng/` | AGPL-Projekt, eigene Abhängigkeiten → **eigenes venv**, kein Import im MCP-Code, nur HTTP JSON. |
-| **Nutzerdaten** | `LR_HOME/profiles.yml`, Logs, `status.json` | Konfiguration bleibt bei Updates des Projektordners erhalten; `sync_local_config` / `launcher.py --sync-config` kopiert Vorlagen mit Backup nach. |
+| **Konfiguration** | `config/` + optional `config-local/` im Projekt | Profile/SearXNG-Vorlagen; LR_HOME nur deployte SearXNG-`settings.yml` |
+| **Laufzeitdaten** | `LR_HOME`: Logs, `status.json`, venvs | Keine `profiles.yml` in Application Support mehr |
 
 `LR_HOME` (Standard): `~/Library/Application Support/LocalResearch/` — überschreibbar mit `LR_HOME`.
 
@@ -248,8 +249,8 @@ Drei Ebenen (von stabil bis flexibel) — Details zu SearXNG siehe [Abschnitt 6]
 
 | Ebene | Steuerung |
 |-------|-----------|
-| Geladene SearXNG-Engines | `LR_HOME/searxng/settings.yml` (Vorlage: `config/searxng-settings.yml`) |
-| **Profile** | `LR_HOME/profiles.yml` — z. B. `medizin`, `medical` (Alias), `news` |
+| Geladene SearXNG-Engines | Bearbeiten: `config/searxng-settings.yml` oder `config-local/`; Laufzeit: deploy nach `LR_HOME/searxng/settings.yml` (`--sync-config`) |
+| **Profile** | `config/profiles.yml` bzw. `config-local/profiles.yml` — z. B. `medizin`, `medical`, `news` |
 | Pro Aufruf | `engines` / `categories` **ersetzen** SearXNG-Anteile des Profils |
 
 Validierung in `profiles.py`: YAML nur `safe_load`, Namen zeichenbegrenzt, optional Abgleich mit SearXNG `/config`.

@@ -1,7 +1,8 @@
 """Zentrale Parameter und Pfade.
 
 Konvention: Umgebungsvariablen ``LR_<NAME>`` überschreiben Zahlenwerte (siehe ``_i``).
-Pfade trennen **Projekt** (``ROOT``, Code + Vorlagen) von **LR_HOME** (venv, Daten, Logs).
+Pfade trennen **Projekt** (``ROOT``, ``config/`` + optional ``config-local/``) von **LR_HOME**
+(venv, SearXNG-Binary-Baum, Logs — keine Profile mehr).
 
 In AnythingLLM werden ``env``-Einträge in der MCP-Server-JSON gesetzt — sie gelten nur
 für den vom Launcher gestarteten Serverprozess, nicht für den Launcher selbst.
@@ -39,8 +40,35 @@ SEARXNG_SETTINGS = SEARXNG_BASE / "settings.yml"
 SEARXNG_RUNTIME_SETTINGS = SEARXNG_BASE / "settings.runtime.yml"
 SEARXNG_LOG = SEARXNG_BASE / "searxng.log"
 
-PROFILES_USER = HOME / "profiles.yml"
-PROFILES_DEFAULT = ROOT / "config" / "profiles.yml"
+CONFIG_DIR = ROOT / "config"
+CONFIG_LOCAL_DIR = ROOT / "config-local"
+
+PROFILES_DEFAULT = CONFIG_DIR / "profiles.yml"
+PROFILES_LOCAL = CONFIG_LOCAL_DIR / "profiles.yml"
+PROFILES_LEGACY = HOME / "profiles.yml"
+
+SEARXNG_TEMPLATE = CONFIG_DIR / "searxng-settings.yml"
+SEARXNG_TEMPLATE_LOCAL = CONFIG_LOCAL_DIR / "searxng-settings.yml"
+SEARXNG_SECRET_FILE = CONFIG_LOCAL_DIR / "searxng-secret.txt"
+
+SYSTEM_PROMPT_DEFAULT = CONFIG_DIR / "system_prompt.md"
+
+
+def _prefer_local(local: Path, default: Path) -> Path:
+    return local if local.is_file() else default
+
+
+def profiles_effective_path() -> Path:
+    """``config-local/profiles.yml`` hat Vorrang vor ``config/profiles.yml``."""
+    return _prefer_local(PROFILES_LOCAL, PROFILES_DEFAULT)
+
+
+def searxng_template_path() -> Path:
+    return _prefer_local(SEARXNG_TEMPLATE_LOCAL, SEARXNG_TEMPLATE)
+
+
+# Abwärtskompatibilität (Tests/Doku-Migration); nicht mehr für load_profiles.
+PROFILES_USER = PROFILES_LEGACY
 
 USER_AGENT = "Mozilla/5.0 (compatible; localresearch-mcp/0.3; +local)"
 NEWS_WORDS = ("news", "neues", "aktuell", "latest", "neueste", "heute")

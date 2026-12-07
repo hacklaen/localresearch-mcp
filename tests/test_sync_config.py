@@ -2,59 +2,88 @@ from pathlib import Path
 
 import pytest
 
-from localresearch import sync_config
-from localresearch.sync_config import SyncConfigError, sync_local_config, _searxng_secret
+from localresearch import config, sync_config
+from localresearch.profiles import load_profiles
+from localresearch.sync_config import SyncConfigError, deploy_config, deploy_searxng_settings, resolve_searxng_secret
 
 
-def test_sync_profiles_with_backup(monkeypatch, tmp_path):
+def _layout(tmp_path, monkeypatch):
     root = tmp_path / "proj"
     cfg = root / "config"
+    local = root / "config-local"
     cfg.mkdir(parents=True)
+    local.mkdir()
     home = tmp_path / "lr"
     home.mkdir()
-    tpl = cfg / "profiles.yml"
-    tpl.write_text("profiles:\n  medizin:\n    sources: []\n", encoding="utf-8")
-    (cfg / "system_prompt.md").write_text("prompt\n", encoding="utf-8")
-    user = home / "profiles.yml"
-    user.write_text("profiles:\n  old:\n    sources: []\n", encoding="utf-8")
-
-    monkeypatch.setattr(sync_config.config, "ROOT", root)
-    monkeypatch.setattr(sync_config.config, "HOME", home)
-    monkeypatch.setattr(sync_config.config, "PROFILES_DEFAULT", tpl)
-    monkeypatch.setattr(sync_config.config, "PROFILES_USER", user)
-    monkeypatch.setattr(sync_config.config, "SEARXNG_SETTINGS", home / "searxng" / "settings.yml")
-
-    report = sync_local_config(profiles=True, system_prompt=False)
-    assert "profiles.yml aktualisiert" in report
-    assert "medizin" in user.read_text(encoding="utf-8")
-    backups = list(home.glob("profiles.yml.bak.*"))
-    assert len(backups) == 1
-    assert "old" in backups[0].read_text(encoding="utf-8")
+    monkeypatch.setattr(config, "ROOT", root)
+    monkeypatch.setattr(config, "CONFIG_DIR", cfg)
+    monkeypatch.setattr(config, "CONFIG_LOCAL_DIR", local)
+    monkeypatch.setattr(config, "HOME", home)
+    monkeypatch.setattr(config, "PROFILES_DEFAULT", cfg / "profiles.yml")
+    monkeypatch.setattr(config, "PROFILES_LOCAL", local / "profiles.yml")
+    monkeypatch.setattr(config, "PROFILES_LEGACY", home / "profiles.yml")
+    monkeypatch.setattr(config, "SEARXNG_TEMPLATE", cfg / "searxng-settings.yml")
+    monkeypatch.setattr(config, "SEARXNG_TEMPLATE_LOCAL", local / "searxng-settings.yml")
+    monkeypatch.setattr(config, "SEARXNG_SECRET_FILE", local / "searxng-secret.txt")
+    monkeypatch.setattr(config, "SEARXNG_SETTINGS", home / "searxng" / "settings.yml")
+    monkeypatch.setattr(config, "SEARXNG_BASE", home / "searxng")
+    return root, cfg, local, home
 
 
-def test_sync_requires_one_option():
-    with pytest.raises(SyncConfigError):
-        sync_local_config(profiles=False, system_prompt=False, searxng_settings=False)
+def test_deploy_searxng_uses_local_template(monkeypatch, tmp_path):
+    _, cfg, local, home = _layout(tmp_path, monkeypatch)
+    cfg.joinpath("profiles.yml").write_text(
+        "profiles:\n  x:\n    sources:\n      - {type: pubmed}\n", encoding="utf-8"
+    )
+    cfg.joinpath("searxng-settings.yml").write_text("secret_key: '__SECRET__'\nbase: true\n", encoding="utf-8")
+    local.joinpath("searxng-settings.yml").write_text("secret_key: '__SECRET__'\nbase: false\n", encoding="utf-8")
+    (local / "searxng-secret.txt").write_text("my-secret", encoding="utf-8")
+    deploy_searxng_settings(backup=False)
+    text = config.SEARXNG_SETTINGS.read_text(encoding="utf-8")
+    assert "my-secret" in text
+    assert "base: false" in text
 
 
-def test_searxng_secret_preserved(monkeypatch, tmp_path):
-    root = tmp_path / "proj"
-    cfg = root / "config"
-    cfg.mkdir(parents=True)
-    home = tmp_path / "lr"
+def test_resolve_secret_from_deployed(monkeypatch, tmp_path):
+    _, _, _, home = _layout(tmp_path, monkeypatch)
     sx = home / "searxng"
     sx.mkdir(parents=True)
-    tpl = cfg / "searxng-settings.yml"
-    tpl.write_text("secret_key: '__SECRET__'\nengines:\n", encoding="utf-8")
-    dest = sx / "settings.yml"
-    dest.write_text("secret_key: 'keep-me'\nengines:\n", encoding="utf-8")
+    config.SEARXNG_SETTINGS.write_text("secret_key: 'old-deploy'\n", encoding="utf-8")
+    assert resolve_searxng_secret() == "old-deploy"
 
-    monkeypatch.setattr(sync_config.config, "ROOT", root)
-    monkeypatch.setattr(sync_config.config, "HOME", home)
-    monkeypatch.setattr(sync_config.config, "PROFILES_DEFAULT", cfg / "profiles.yml")
-    monkeypatch.setattr(sync_config.config, "PROFILES_USER", home / "profiles.yml")
-    monkeypatch.setattr(sync_config.config, "SEARXNG_SETTINGS", dest)
 
-    sync_local_config(profiles=False, system_prompt=False, searxng_settings=True, backup=False)
-    assert _searxng_secret(dest) == "keep-me"
-    assert "keep-me" in dest.read_text(encoding="utf-8")
+def test_deploy_config_validates_profiles(monkeypatch, tmp_path):
+    _, cfg, _, _ = _layout(tmp_path, monkeypatch)
+    cfg.joinpath("profiles.yml").write_text(
+        "profiles:\n  x:\n    sources:\n      - {type: pubmed}\n", encoding="utf-8"
+    )
+    cfg.joinpath("searxng-settings.yml").write_text("secret_key: '__SECRET__'\n", encoding="utf-8")
+    report = deploy_config(searxng=True, backup=False)
+    assert "gültig" in report
+    load_profiles()
+
+
+def test_migration_hint_legacy_profiles(monkeypatch, tmp_path):
+    _, cfg, _, home = _layout(tmp_path, monkeypatch)
+    cfg.joinpath("profiles.yml").write_text(
+        "profiles:\n  x:\n    sources:\n      - {type: pubmed}\n", encoding="utf-8"
+    )
+    cfg.joinpath("searxng-settings.yml").write_text("secret_key: '__SECRET__'\n", encoding="utf-8")
+    home.joinpath("profiles.yml").write_text("old\n", encoding="utf-8")
+    report = deploy_config(searxng=False, validate=True, backup=False)
+    assert "Veraltete Profile" in report
+
+
+def test_deploy_requires_option():
+    with pytest.raises(SyncConfigError):
+        deploy_config(searxng=False, validate=False)
+
+
+def test_profiles_local_priority(monkeypatch, tmp_path):
+    _, cfg, local, _ = _layout(tmp_path, monkeypatch)
+    cfg.joinpath("profiles.yml").write_text("profiles:\n  default:\n    sources: []\n", encoding="utf-8")
+    local.joinpath("profiles.yml").write_text(
+        "profiles:\n  custom:\n    sources:\n      - {type: pubmed}\n", encoding="utf-8"
+    )
+    profs = load_profiles()
+    assert "custom" in profs and "default" not in profs

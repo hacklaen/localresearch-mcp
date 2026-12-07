@@ -105,7 +105,7 @@ Tool-Namen haben das Präfix `localresearch_` (Servername in der JSON-Config).
 | `localresearch_list_sources` | Profile/Engines anzeigen | — |
 | `localresearch_research` | Aktuelle Fakten, Leitlinien, Studien | `queries`, `profile`, optional `urls`, `engines`, `categories` |
 | `localresearch_fetch_page` | Eine URL vollständiger lesen | `url` |
-| `localresearch_sync_local_config` | Vorlagen aus dem Projekt nach LR_HOME (nur wenn gewünscht) | `confirm: true`, optional Flags |
+| `localresearch_sync_local_config` | SearXNG nach LR_HOME deployen + Profile validieren (nur wenn gewünscht) | `confirm: true` |
 
 **Beispiel-Prompts (Deutsch):**
 
@@ -138,15 +138,24 @@ Engines und Kategorien einsehen: `localresearch_list_sources`. Tiefergehend: [KO
 
 ---
 
-## 6. Quellenprofile anpassen
+## 6. Konfiguration im Projektordner
 
-1. Datei: `~/Library/Application Support/LocalResearch/profiles.yml`
-2. Wird beim ersten Start aus `config/profiles.yml` **einmalig** kopiert; spätere Projekt-Updates überschreiben sie **nicht**.
-3. Nach einem **Repo-Update** mit neuen Standard-Profilen die lokale Kopie bewusst aktualisieren:
-   - Terminal: `python3 launcher.py --sync-config` (legt vor dem Überschreiben `profiles.yml.bak.<Zeitstempel>` an).
-   - Im Chat nur auf ausdrücklichen Wunsch: Tool `sync_local_config` mit `confirm: true` (optional `include_searxng_settings` für SearXNG-Vorlage; `secret_key` bleibt erhalten).
-4. Änderungen gelten beim **nächsten** Tool-Aufruf ohne Server-Neustart.
-5. Mitgelieferte Profile u. a.: `general`, `wiki`, `medizin`, `medical`, `science`, `news`, `deutsch`. Das frühere Profil `dermatologie` entfällt — Inhalt liegt in `medizin` (lokal ggf. Profil umbenennen oder Block aus `config/profiles.yml` übernehmen).
+Zwei Ordner nebeneinander im MCP-Projekt:
+
+| Ordner | Inhalt |
+|--------|--------|
+| **`config/`** | Server-Defaults (versioniert): `profiles.yml`, `searxng-settings.yml`, `system_prompt.md` |
+| **`config-local/`** | Ihre Overrides (gitignored, siehe README dort): z. B. `profiles.yml` ersetzt die Default-Datei vollständig |
+
+**Profile:** effektive Datei = `config-local/profiles.yml` falls vorhanden, sonst `config/profiles.yml`. Änderungen gelten beim **nächsten** Tool-Aufruf ohne Neustart.
+
+**SearXNG-Engines:** in `config/searxng-settings.yml` oder `config-local/searxng-settings.yml` bearbeiten; `secret_key` in `config-local/searxng-secret.txt` (eine Zeile). Deploy nach `LR_HOME`: `python3 launcher.py --sync-config` (Backup der deployten `settings.yml` unter LR_HOME).
+
+**Nach `git pull`:** `config/` und `config-local/` vorher sichern; danach `launcher.py --sync-config` und System-Prompt aus `config/system_prompt.md` in AnythingLLM prüfen.
+
+**Migration:** Alte `~/Library/Application Support/LocalResearch/profiles.yml` wird ignoriert — Inhalt nach `config-local/profiles.yml` kopieren.
+
+Mitgelieferte Profile u. a.: `general`, `wiki`, `medizin`, `medical`, `science`, `news`, `deutsch`.
 
 **WikiDoc in `profiles.yml`:**
 
@@ -158,7 +167,7 @@ Engines und Kategorien einsehen: `localresearch_list_sources`. Tiefergehend: [KO
 **SearXNG vs. Profil:**
 
 - `profiles.yml` steuert, **welche Kategorien/Engines** ein Profil für die Recherche **aufruft** (z. B. `categories: [science]`).
-- `LR_HOME/searxng/settings.yml` steuert, **welche Engines in SearXNG überhaupt geladen** sind (fortgeschritten). Nach Änderung dort SearXNG neu starten lassen (AnythingLLM neu verbinden oder `launcher.py --stop`).
+- `searxng-settings.yml` (config/config-local) steuert, **welche Engines in SearXNG geladen** werden; nach Änderung `--sync-config` und SearXNG neu starten (`launcher.py --stop` oder AnythingLLM neu verbinden).
 
 ---
 
@@ -181,7 +190,7 @@ Alle in `src/localresearch/config.py`; in AnythingLLM unter MCP-`env` setzen.
 
 | Variable | Standard | Bedeutung |
 |----------|----------|-----------|
-| `LR_HOME` | `~/Library/Application Support/LocalResearch` | Datenordner |
+| `LR_HOME` | `~/Library/Application Support/LocalResearch` | Laufzeit (venv, SearXNG, Logs) — keine Profile |
 | `LR_MAX_CHARS_PER_PAGE` | 6000 | Zeichen pro Dokument (Auszug) |
 | `LR_MAX_TOTAL_CHARS` | 24000 | Maximale Tool-Gesamtausgabe |
 | `LR_MAX_PDF_PAGES` | 40 | PDF-Seiten pro Datei |
@@ -204,7 +213,7 @@ python3 launcher.py --check       # Python, venv, Import, Prozesse
 python3 launcher.py --install     # Installation im Vordergrund
 python3 launcher.py --selftest all
 python3 launcher.py --show "basal cell carcinoma guideline" medizin
-python3 launcher.py --sync-config   # profiles.yml aus Repo-Vorlage (mit Backup)
+python3 launcher.py --sync-config   # SearXNG deployen + Profile validieren
 python3 launcher.py --stop          # SearXNG beenden
 python3 launcher.py --stop alle     # SearXNG + MCP-Server (nur nach Cmd+Q AnythingLLM)
 python3 -m pytest                   # nach pip install -e ".[dev]"

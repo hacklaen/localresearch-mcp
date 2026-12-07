@@ -1,6 +1,6 @@
-# Vorlage. Der Launcher erzeugt daraus <LR_HOME>/searxng/settings.yml mit eigenem secret_key.
-# Der tatsächlich genutzte Port kommt aus LR_SEARXNG_PORT (Standard 18888); der Server schreibt dafür beim Start
-# eine Kopie settings.runtime.yml - diese Datei hier bzw. die erzeugte settings.yml bleibt unverändert.
+# SearXNG-Defaults (optional überschreiben: config-local/searxng-settings.yml).
+# Deploy nach LR_HOME: launcher.py --sync-config (secret_key: config-local/searxng-secret.txt).
+# Port zur Laufzeit: LR_SEARXNG_PORT → settings.runtime.yml (diese Vorlage unverändert lassen).
 use_default_settings: true
 
 general:

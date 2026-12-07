@@ -19,7 +19,7 @@ SearXNG (eigener Prozess, ohne Docker), Wikipedia, PubMed und direkten URL-Abruf
 
 Daten: `~/Library/Application Support/LocalResearch/` (Finder: Cmd+Shift+G)
 - `status.json` (installing / ready / failed), `install.log` (Installation), `launcher.log` (Start/Abstürze), `server.log` (Fehler des Servers)
-- `venv/` (Server-Umgebung), `searxng/` (SearXNG-Projekt, `searxng.log`), `profiles.yml` (Quellenprofile)
+- `venv/` (Server-Umgebung), `searxng/` (SearXNG-Projekt, deployte `settings.yml`, `searxng.log`)
 SearXNG aktualisieren: Ordner `searxng` löschen + Refresh (Installation lädt einen gepinnten Stand von GitHub; anderes Archiv: `LR_SEARXNG_TARBALL`). Server-Umgebung neu aufbauen: Ordner `venv` und Datei `core.ok` löschen + AnythingLLM neu starten.
 Alles entfernen: Ordner `LocalResearch` löschen.
 
@@ -71,13 +71,12 @@ Leitlinienaussagen von Patientenseiten trennen. Bekannte Schwäche lokaler Model
 - Warnungen im Terminal zu PySocks/SOCKS sind harmlos.
 
 ## Quellen festlegen
-- **Profile:** `~/Library/Application Support/LocalResearch/profiles.yml` mit einem Texteditor bearbeiten
-  (wird beim ersten Start aus `config/profiles.yml` kopiert, bleibt bei Updates erhalten; Änderungen gelten beim nächsten Aufruf).
+- **Profile:** `config/profiles.yml` (Defaults) oder `config-local/profiles.yml` (eigene Overrides, siehe `config-local/README.md`).
   Mitgeliefert: general, wiki, medizin, medical (Alias), science, news, deutsch.
 - **Pro Aufruf:** `research(..., profile="medizin")`; optional `engines=[...]` / `categories=[...]` ersetzen die SearXNG-Quellen des Profils.
   Beim Nutzer gelistet u. a.: Engines pubmed, europepmc, semantic scholar, arxiv, google scholar; Kategorien u. a. general, science, scientific publications, news.
 - **Übersicht:** Tool `list_sources` (nur lesend).
-- Welche Engines SearXNG lädt, steuert `searxng/settings.yml` (Vorlage: `config/searxng-settings.yml`).
+- Welche Engines SearXNG lädt: `config/searxng-settings.yml` oder `config-local/searxng-settings.yml`; Deploy: `python3 launcher.py --sync-config`.
 
 ## Für Terminal-Nutzer
 ```bash

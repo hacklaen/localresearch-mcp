@@ -17,8 +17,7 @@ Zwei Phasen
 Datenordner LR_HOME (Standard: ~/Library/Application Support/LocalResearch)
 -------------------------------------------------------------------------
   venv/          MCP-Server-Pakete (mcp, httpx, …)
-  searxng/       SearXNG-Quelltext + eigenes venv (wird nicht importiert)
-  profiles.yml   Quellenprofile (vom Nutzer editierbar)
+  searxng/       SearXNG-Quelltext + eigenes venv + deployte settings.yml
   status.json    installing | ready | failed
   *.log          Diagnose ohne Terminal
 
@@ -29,7 +28,6 @@ Terminal-Optionen: --install, --status, --check, --selftest, --show, --sync-conf
 import hashlib
 import json
 import os
-import secrets
 import shutil
 import subprocess
 import sys
@@ -46,7 +44,6 @@ SX_SRC, SX_VENV, SX_SETTINGS = SX / "src", SX / "venv", SX / "settings.yml"
 STATUS, LOG, LOCK = HOME / "status.json", HOME / "install.log", HOME / "install.lock"
 LAUNCHER_LOG, SERVER_LOG = HOME / "launcher.log", HOME / "server.log"
 CORE_OK, SX_OK = HOME / "core.ok", SX / "sx.ok"
-PROFILES_USER, PROFILES_DEFAULT = HOME / "profiles.yml", PROJECT / "config" / "profiles.yml"
 
 # Pip-Anforderungen des MCP-venv. Hash in core.ok → bei Änderung automatische Neuinstallation.
 REQS = ["mcp>=1.2,<3", "httpx>=0.27", "trafilatura>=1.12", "pypdf>=4.0", "pyyaml>=6.0"]
@@ -74,11 +71,12 @@ def core_ready():
 def sx_ready():
     return vpy(SX_VENV).exists() and SX_OK.exists() and SX_SETTINGS.exists()
 
-def ensure_profiles():
-    """Kopiert die Profil-Vorlage einmalig in den Datenordner (vorhandene Datei bleibt unangetastet)."""
-    HOME.mkdir(parents=True, exist_ok=True)
-    if not PROFILES_USER.exists() and PROFILES_DEFAULT.exists():
-        shutil.copy(PROFILES_DEFAULT, PROFILES_USER)
+def run_deploy_config(*extra_args: str) -> int:
+    """SearXNG-Deploy und Profil-Validierung (venv + PYTHONPATH nötig)."""
+    if not vpy(VENV).exists():
+        return 1
+    cmd = [str(vpy(VENV)), "-m", "localresearch.sync_config", *extra_args]
+    return subprocess.run(cmd, env=server_env(), capture_output=True, text=True).returncode
 
 def set_status(state, step="", detail=""):
     HOME.mkdir(parents=True, exist_ok=True)
@@ -197,7 +195,6 @@ def install():
         log(f"Start der Installation mit {sys.executable} ({sys.version.split()[0]})")
         if sys.version_info < MIN_PY:
             raise RuntimeError(f"Python {MIN_PY[0]}.{MIN_PY[1]}+ nötig, gefunden {sys.version.split()[0]} (bitte python.org-Installer verwenden)")
-        ensure_profiles()
         if not core_ready():
             set_status("installing", "Server-Umgebung", "Pakete werden installiert (einige Minuten)")
             if not vpy(VENV).exists():
@@ -226,10 +223,12 @@ def install():
             if req.exists():
                 run([vpy(SX_VENV), "-m", "pip", "install", "--disable-pip-version-check", "-q", "--no-build-isolation", "-r", req])
             run([vpy(SX_VENV), "-m", "pip", "install", "--disable-pip-version-check", "-q", "--no-build-isolation", "-e", SX_SRC])
-            tpl = (PROJECT / "config" / "searxng-settings.yml").read_text(encoding="utf-8")
-            SX_SETTINGS.write_text(tpl.replace("__SECRET__", secrets.token_hex(32)), encoding="utf-8")
+            if run_deploy_config("--no-backup") != 0:
+                raise RuntimeError("SearXNG settings.yml konnte nicht aus config/ deployt werden (sync_config).")
             (SX / "sx.ok").write_text(time.strftime("%Y-%m-%d"))
             (SX / ".source").write_text(f"{SX_URL} {time.strftime('%Y-%m-%d')}\n")
+        elif core_ready() and vpy(SX_VENV).exists():
+            run_deploy_config()
         set_status("ready", "", "Alles installiert. In AnythingLLM unter Agent Skills auf 'Refresh' klicken.")
         log("Installation abgeschlossen.")
         return 0
@@ -355,7 +354,6 @@ def main():
         return subprocess.call([py, "-m", "localresearch.sync_config", *sync_args], env=server_env())
 
     llog(f"Start: {sys.executable} {sys.version.split()[0]}, Projekt {PROJECT}")
-    ensure_profiles()
     if not (core_ready() and sx_ready()):
         start_background_install()
     if core_ready():
