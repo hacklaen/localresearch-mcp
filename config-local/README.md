@@ -5,7 +5,7 @@ Dateien in diesem Ordner **ersetzen** die gleichnamigen Defaults unter `config/`
 | Datei | Wirkung |
 |-------|---------|
 | `profiles.yml` | Quellenprofile (vollständige Datei, nicht nur Diff) |
-| `searxng-settings.yml` | SearXNG-Engines/Kategorien für den Deploy nach LR_HOME |
+| `searxng-settings.yml` | SearXNG-Engines/Kategorien für den Deploy nach LR_HOME (Namen: `config/searxng-engines-catalog.md`) |
 | `searxng-secret.txt` | Eine Zeile: `secret_key` für SearXNG (nicht ins Repo committen) |
 
 Nach einem Server-Update im Projekt: `python3 launcher.py --sync-config` (deployt SearXNG, validiert Profile).

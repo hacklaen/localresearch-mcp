@@ -222,7 +222,7 @@ flowchart TB
 | **`profiles.yml`** | Legt fest, **welche Kategorien/Engines ein Profil** für `research` nutzt |
 | **`engines` / `categories` im Tool-Aufruf** | Ersetzen **nur** die SearXNG-Einträge des gewählten Profils für diesen einen Aufruf |
 
-Live-Liste: Tool `list_sources` (nach Start von SearXNG) — Kategorien und aktive Engine-Namen von `/config`.
+Live-Liste: Tool `list_sources` (nach Start von SearXNG) — Kategorien und aktive Engine-Namen von `/config`. Details zu Defaults: [§ 6.5](#65-searxng-settings-und-engine-defaults).
 
 Beispiel Profil `medizin`: PubMed + **WikiDoc** (Arzt- und Patientenartikel) + Wikipedia **plus** SearXNG `science`/`general` für Leitlinien-Websites, Register und Nachrichten außerhalb von PubMed.
 
@@ -240,6 +240,50 @@ Beispiel Profil `medizin`: PubMed + **WikiDoc** (Arzt- und Patientenartikel) + W
 3. Manuell: `launcher.py --stop` / `--stop alle`.
 
 **Datenschutz:** Suchbegriffe aus `research` gehen von SearXNG an die **konfigurierten externen Suchanbieter** (wie bei manueller Websuche). Keine Patientendaten in Anfragen verwenden.
+
+### 6.5 SearXNG-`settings` und Engine-Defaults
+
+Unsere Vorlage [`config/searxng-settings.yml`](../config/searxng-settings.yml) wird nach `LR_HOME/searxng/settings.yml` **deployt** (`launcher.py --sync-config`); der SearXNG-Prozess liest zur Laufzeit zusätzlich `settings.runtime.yml` (Port/`bind_address`).
+
+**Merge-Modell:** Steht in der deployten Datei `use_default_settings: true` (Boolean) und **kein** eigener Block `use_default_settings: engines:`, lädt SearXNG zuerst den **vollständigen** Engine-Katalog aus dem SearXNG-Paket (`searx/settings.yml` im Tarball unter `LR_HOME/searxng/src`). Ihre Datei überschreibt nur die Abschnitte, die Sie setzen (`server`, `search`, `general`, …). Es gibt dann **keine leere Engine-Liste**: alle Engines aus dem Paket sind bekannt; **aktiv** sind die Einträge ohne `disabled: true` im SearXNG-Standard (beim aktuellen Pin **ca. 123 von 359**). Die übrigen ~236 sind im Upstream-Katalog bereits `disabled: true`, bis Sie sie explizit aktivieren oder `keep_only`/`remove` anders setzen.
+
+```mermaid
+flowchart LR
+  subgraph proj [Projekt]
+    tpl[config/searxng-settings.yml]
+    loc[config-local optional]
+  end
+  subgraph lr [LR_HOME]
+    deployed[searxng/settings.yml]
+    runtime[settings.runtime.yml]
+  end
+  subgraph sx [SearXNG Prozess]
+    upstream[searx/settings.yml im Paket]
+    active[Aktive Engines]
+  end
+  tpl --> deployed
+  loc --> deployed
+  deployed --> sx
+  upstream -->|"use_default_settings: true"| active
+  deployed -->|merge server search| sx
+  runtime --> sx
+```
+
+**Einschränken der geladenen Engines** (optional, in `config-local/searxng-settings.yml` empfohlen):
+
+| Mechanismus | Effekt |
+|-------------|--------|
+| `use_default_settings: engines: keep_only: [namen]` | Nur diese Engines bleiben nutzbar. |
+| `use_default_settings: engines: remove: [namen]` | Entfernt Engines vom Standard-Aktivsatz. |
+
+YAML erlaubt pro Datei **entweder** `use_default_settings: true` **oder** `use_default_settings:` als Mapping mit `engines:` — nicht beides als gleichwertige Zeilen nebeneinander.
+
+**Zwei Ebenen — oft verwechselt:**
+
+1. **Geladen / aktiv** (SearXNG-`settings`): Welche Backends die Instanz anbietet.
+2. **Pro `research`-Aufruf** (`profiles.yml`, optional `engines`/`categories` im Tool): Welche Kategorien oder Engine-Namen SearXNG für **diese eine** Suche verwendet. Ein Profil `categories: [science]` fragt nicht automatisch alle 123 aktiven Engines ab, sondern die zur Kategorie `science` gehörenden **und** aktiven.
+
+**Ist-Zustand ermitteln:** Der MCP-Code ruft `GET {LR_SEARXNG_URL}/config` auf (`searxng_adapter.fetch_available`) und gibt die aktiven Namen in `list_sources` aus (Anzeige begrenzt auf 120 Namen). Maßgeblich ist immer die **laufende** Instanz nach Deploy und Neustart, nicht allein der Markdown-Katalog [`config/searxng-engines-catalog.md`](../config/searxng-engines-catalog.md) (Referenz zum Tarball-Pin).
 
 ---
 

@@ -1,6 +1,11 @@
 # SearXNG-Defaults (optional überschreiben: config-local/searxng-settings.yml).
 # Deploy nach LR_HOME: launcher.py --sync-config (secret_key: config-local/searxng-secret.txt).
 # Port zur Laufzeit: LR_SEARXNG_PORT → settings.runtime.yml (diese Vorlage unverändert lassen).
+#
+# OHNE engines: / remove / keep_only unten: Liste ist NICHT leer. use_default_settings: true
+# übernimmt den SearXNG-Gesamtkatalog (~359 Engines); aktiv sind alle ohne disabled: true im
+# SearXNG-Standard (ca. 123). Was WIRKLICH läuft: Tool list_sources oder GET /config.
+# Einschränken nur mit engines.keep_only oder engines.remove (siehe Kommentare unten).
 use_default_settings: true
 
 general:
@@ -20,9 +25,59 @@ search:
     - html
     - json
 
-# Hier nur ändern, welche Engines GELADEN sind (z. B. remove/keep_only). Welche Quellen eine Recherche
-# nutzt, steuern die Profile in profiles.yml bzw. die Parameter engines/categories.
+# --- Ebene 1: welche Engines SearXNG LÄDT (Backends) ---
+# Bearbeiten hier oder in config-local/searxng-settings.yml, dann: launcher.py --sync-config
+# Namen exakt wie in list_sources (Groß/Klein, Leerzeichen — ggf. Anführungszeichen).
+# Keine freien URLs: jede Engine ist im SearXNG-Code fest definiert.
 #
+# Vollständiger Katalog (359 Engines, Kurztexte): config/searxng-engines-catalog.md
+# Stand: SearXNG-Tarball-Pin in launcher.py (LR_SEARXNG_TARBALL, Commit 41017942…).
+# Davon ~123 im SearXNG-Standard aktiv, Rest dort mit disabled: true — bis Sie remove/keep_only setzen.
+#
+# --- Für localresearch typisch (Wissenschaft, Medizin, Web, News) ---
+#   pubmed              — NCBI-Literatur (zusätzlich zur direkten PubMed-Quelle im MCP)
+#   europepmc           — Europe PMC, biomedicinische Volltexte/Preprints
+#   "semantic scholar"  — Literatur mit Zitationskontext (Leerzeichen im Namen!)
+#   google scholar      — wissenschaftliche Treffer (Google)
+#   arxiv               — Preprints (u. a. q-bio)
+#   openairepublications — EU OpenAIRE Publikationen  [Kategorie science]
+#   openairedatasets    — EU OpenAIRE Datensätze       [science]
+#   "core.ac.uk"        — Open-Access-Aggregator UK
+#   "springer nature"   — Springer Nature (API)
+#   "astrophysics data system" — NASA ADS (Physik/Astronomie)
+#   pdbe                — Protein Data Bank Europe
+#   duckduckgo          — allgemeine Websuche
+#   startpage           — Websuche (Google-Ergebnisse, Proxy)
+#   mojeek              — eigener Web-Index
+#   "google cse"        — Google Custom Search (CSE-Konfiguration nötig)
+#   braveapi            — Brave Search (API-Key nötig)
+#   wikipedia / wikidata — Enzyklopädie / strukturierte Daten (MCP hat eigene Wikipedia-Quelle)
+#   reuters             — Nachrichtenagentur
+#   "google news"       — Nachrichten
+#   "bing news"         — Nachrichten Bing
+#   "duckduckgo news"   — Nachrichten DDG
+#   wikinews            — Wiki-Nachrichten
+#
+# Beispiel keep_only (kopieren nach config-local/searxng-settings.yml, server/search-Block beibehalten):
 # use_default_settings:
 #   engines:
-#     remove: [google]
+#     keep_only:
+#       - duckduckgo
+#       - pubmed
+#       - europepmc
+#       - "semantic scholar"
+#       - google scholar
+#       - arxiv
+#       - openairepublications
+#       - wikipedia
+#       - reuters
+#       - "google news"
+#
+# Einzelne Engines abschalten (sonst Standard aktiv):
+# use_default_settings:
+#   engines:
+#     remove:
+#       - piratebay
+#       - kickass
+#
+# Ebene 2 (welche geladene Engine ein Aufruf NUTZT): profiles.yml → type: searxng, categories / engines

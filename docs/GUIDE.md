@@ -164,10 +164,87 @@ Mitgelieferte Profile u. a.: `general`, `wiki`, `medizin`, `medical`, `science
 - {type: wikidoc, audience: physician} # nur Arztseiten
 ```
 
-**SearXNG vs. Profil:**
+**SearXNG vs. Profil (zwei Ebenen):**
 
-- `profiles.yml` steuert, **welche Kategorien/Engines** ein Profil für die Recherche **aufruft** (z. B. `categories: [science]`).
-- `searxng-settings.yml` (config/config-local) steuert, **welche Engines in SearXNG geladen** werden; nach Änderung `--sync-config` und SearXNG neu starten (`launcher.py --stop` oder AnythingLLM neu verbinden).
+| Ebene | Datei | Frage |
+|-------|--------|--------|
+| **1. Geladene Engines** | `config/searxng-settings.yml` oder `config-local/searxng-settings.yml` | Welche Such-Backends hat SearXNG **überhaupt** angebunden? (PubMed, DuckDuckGo, Semantic Scholar, …) |
+| **2. Nutzung pro Recherche** | `profiles.yml` | Welche **Kategorien/Engines** nutzt ein Profil für diesen Aufruf? (`categories: [science]`, `engines: [...]`) |
+
+Ebene 1 ist die **SearXNG-`settings.yml`** (YAML wie bei jeder SearXNG-Instanz). Bei uns editieren Sie die Vorlage im Projekt und deployen sie:
+
+```bash
+python3 launcher.py --sync-config
+python3 launcher.py --stop    # SearXNG neu laden (oder AnythingLLM-Verbindung refresh)
+```
+
+Kontrolle: Tool `list_sources` — dort erscheinen nur Engines, die in SearXNG **geladen** sind.
+
+### `use_default_settings`: Was passiert ohne `engines:`-Block?
+
+Viele Nutzer erwarten: „Wenn ich keine Engine aufliste, sucht SearXNG nichts.“ **So ist es nicht.**
+
+| Ihre `searxng-settings.yml` | Wirkung auf **geladene** Engines |
+|-----------------------------|-----------------------------------|
+| Nur `use_default_settings: true` plus `server:` / `search:` / `general:` (wie die mitgelieferte Vorlage) | SearXNG **merged** diese Datei mit dem **eingebauten** `searx/settings.yml` des installierten SearXNG-Stands. Alle dort definierten Engines bleiben verfügbar; **aktiv** ist jede Engine, die im SearXNG-Standard **nicht** `disabled: true` hat (beim gepinnten Tarball derzeit **ca. 123 von 359**). Die Liste ist also **nicht leer**. |
+| Zusätzlich `use_default_settings: engines: remove: [...]` | Vom gleichen Standard werden nur die genannten Namen abgeschaltet. |
+| Statt `true` ein Objekt `use_default_settings: engines: keep_only: [...]` | **Nur** diese Engines sind aktiv; alles andere fehlt in der Instanz. |
+
+**Wichtig:** `profiles.yml` entscheidet nur, welche **Kategorien** oder **konkreten Engine-Namen** ein `research`-Aufruf an SearXNG **anspricht** (Ebene 2). Ohne `keep_only` kann SearXNG trotzdem viele Backends anbieten; ein Profil `science` nutzt dann nur die Engines in der Kategorie `science`, die **geladen und aktiv** sind — nicht alle 123.
+
+**So erkennen Sie den Ist-Zustand der laufenden Instanz** (maßgeblich, nicht der Katalog auf Papier):
+
+1. **AnythingLLM / Chat:** Tool `localresearch_list_sources`. Abschnitt „Aktive SearXNG-Engines“ kommt von `GET http://127.0.0.1:18888/config` (nur was **jetzt** aktiv ist). Die Ausgabe listet aus Platzeffizienz **höchstens 120 Namen**; bei vollem Standard kann die Liste länger sein — dann Terminal/Curl (unten) oder [`config/searxng-engines-catalog.md`](../config/searxng-engines-catalog.md) mit Spalte „Standard aktiv“ als Referenz.
+2. **Terminal** (SearXNG muss laufen):
+   ```bash
+   curl -s http://127.0.0.1:18888/config | python3 -c "
+   import sys, json
+   for e in sorted(json.load(sys.stdin).get('engines',[]), key=lambda x: x.get('name','')):
+       if not e.get('disabled'): print(e['name'])
+   "
+   ```
+3. **Statische Referenz:** [`config/searxng-engines-catalog.md`](../config/searxng-engines-catalog.md) — alle **bekannten** Namen zum gepinnten SearXNG; Spalte „Standard aktiv“ = Auslieferungszustand **ohne** Ihr `remove`/`keep_only`, nicht zwingend identisch mit (1) nach Anpassungen.
+
+Nach Änderungen an `config-local/searxng-settings.yml`: `launcher.py --sync-config`, SearXNG neu starten (`launcher.py --stop` oder MCP-Refresh), dann erneut `list_sources`.
+
+Ausführlicher: [KONZEPT.md § 6.5](KONZEPT.md#65-searxng-settings-und-engine-defaults).
+
+### SearXNG-`settings.yml`: Suchmaschinen festlegen
+
+Mit `use_default_settings: true` startet SearXNG mit dem **Standard-Katalog** aller Engines aus dem SearXNG-Quelltext. Sie schränken ein, was **aktiv** ist — nicht beliebige URLs eintragen (jede Engine ist im SearXNG-Code definiert; Namen müssen exakt passen, oft mit Leerzeichen, z. B. `"semantic scholar"`).
+
+**Beispiel — nur wenige Engines laden** (`config-local/searxng-settings.yml` empfohlen, damit `git pull` die Defaults nicht anfasst):
+
+Am einfachsten: gesamte [`config/searxng-settings.yml`](../../config/searxng-settings.yml) nach `config-local/searxng-settings.yml` kopieren und den Block unten **einkommentieren** bzw. anpassen:
+
+```yaml
+use_default_settings:
+  engines:
+    keep_only:
+      - duckduckgo
+      - google scholar
+      - pubmed
+      - "semantic scholar"
+      - arxiv
+      - wikipedia
+```
+
+(Wenn dieser Block gesetzt ist, ersetzt er die reine Zeile `use_default_settings: true` in der kopierten Datei — SearXNG erlaubt nur eine Variante.)
+
+**Beispiel — einzelne Engines weglassen** (Rest bleibt aktiv), ebenfalls unter `use_default_settings:`:
+
+```yaml
+use_default_settings:
+  engines:
+    remove:
+      - google
+```
+
+Den Block `server:` / `search:` aus `config/searxng-settings.yml` in die Override-Datei **mit übernehmen**, wenn Sie eine **komplette** eigene Datei in `config-local/` anlegen. Sonst reicht oft nur der `engines:`-Zweig unter `use_default_settings` zusammen mit `use_default_settings: true` — testen Sie nach `--sync-config` mit `list_sources`.
+
+`secret_key` nicht in Git: Platzhalter `__SECRET__` in der Vorlage oder nur in `config-local/searxng-secret.txt` (eine Zeile).
+
+**Nicht verwechseln:** `profiles.yml` wählt für `research` z. B. Kategorie `science` — das hilft nicht, wenn die zugehörigen Engines in der SearXNG-`settings.yml` gar nicht geladen sind. Zuerst Ebene 1, dann Profile.
 
 ---
 
