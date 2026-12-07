@@ -283,7 +283,7 @@ YAML erlaubt pro Datei **entweder** `use_default_settings: true` **oder** `use_d
 1. **Geladen / aktiv** (SearXNG-`settings`): Welche Backends die Instanz anbietet.
 2. **Pro `research`-Aufruf** (`profiles.yml`, optional `engines`/`categories` im Tool): Welche Kategorien oder Engine-Namen SearXNG für **diese eine** Suche verwendet. Ein Profil `categories: [science]` fragt nicht automatisch alle 123 aktiven Engines ab, sondern die zur Kategorie `science` gehörenden **und** aktiven.
 
-**Ist-Zustand ermitteln:** Der MCP-Code ruft `GET {LR_SEARXNG_URL}/config` auf (`searxng_adapter.fetch_available`) und gibt die aktiven Namen in `list_sources` aus (Anzeige begrenzt auf 120 Namen). Maßgeblich ist immer die **laufende** Instanz nach Deploy und Neustart, nicht allein der Markdown-Katalog [`config/searxng-engines-catalog.md`](../config/searxng-engines-catalog.md) (Referenz zum Tarball-Pin).
+**Ist-Zustand ermitteln:** Der MCP-Code ruft `GET {LR_SEARXNG_URL}/config` auf (`searxng_adapter.fetch_available`) und gibt die aktiven Namen in `list_sources` aus (Anzeige begrenzt auf 120 Namen). Maßgeblich ist immer die **laufende** Instanz nach Deploy und Neustart, nicht allein der Markdown-Katalog [`docs/searxng-engines-reference.md`](../docs/searxng-engines-reference.md) (Referenz zum Tarball-Pin).
 
 ---
 

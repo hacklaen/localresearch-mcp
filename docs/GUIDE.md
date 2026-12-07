@@ -149,7 +149,7 @@ Zwei Ordner nebeneinander im MCP-Projekt:
 
 **Profile:** effektive Datei = `config-local/profiles.yml` falls vorhanden, sonst `config/profiles.yml`. Änderungen gelten beim **nächsten** Tool-Aufruf ohne Neustart.
 
-**SearXNG-Engines:** in `config/searxng-settings.yml` oder `config-local/searxng-settings.yml` bearbeiten; `secret_key` in `config-local/searxng-secret.txt` (eine Zeile). Deploy nach `LR_HOME`: `python3 launcher.py --sync-config` (Backup der deployten `settings.yml` unter LR_HOME).
+**SearXNG-Engines:** primär [`config-local/searxng-settings.yml`](../config-local/searxng-settings.yml) (mitgeliefert, `keep_only`); ohne diese Datei gilt [`config/searxng-settings.yml`](../config/searxng-settings.yml) (breiter Standard). Namen: [searxng-engines-reference.md](searxng-engines-reference.md). `secret_key` optional in `config-local/searxng-secret.txt`. Deploy: `python3 launcher.py --sync-config`.
 
 **Nach `git pull`:** `config/` und `config-local/` vorher sichern; danach `launcher.py --sync-config` und System-Prompt aus `config/system_prompt.md` in AnythingLLM prüfen.
 
@@ -194,7 +194,7 @@ Viele Nutzer erwarten: „Wenn ich keine Engine aufliste, sucht SearXNG nichts.�
 
 **So erkennen Sie den Ist-Zustand der laufenden Instanz** (maßgeblich, nicht der Katalog auf Papier):
 
-1. **AnythingLLM / Chat:** Tool `localresearch_list_sources`. Abschnitt „Aktive SearXNG-Engines“ kommt von `GET http://127.0.0.1:18888/config` (nur was **jetzt** aktiv ist). Die Ausgabe listet aus Platzeffizienz **höchstens 120 Namen**; bei vollem Standard kann die Liste länger sein — dann Terminal/Curl (unten) oder [`config/searxng-engines-catalog.md`](../config/searxng-engines-catalog.md) mit Spalte „Standard aktiv“ als Referenz.
+1. **AnythingLLM / Chat:** Tool `localresearch_list_sources`. Abschnitt „Aktive SearXNG-Engines“ kommt von `GET http://127.0.0.1:18888/config` (nur was **jetzt** aktiv ist). Die Ausgabe listet aus Platzeffizienz **höchstens 120 Namen**; bei vollem Standard kann die Liste länger sein — dann Terminal/Curl (unten) oder [`docs/searxng-engines-reference.md`](../docs/searxng-engines-reference.md) mit Spalte „Standard aktiv“ als Referenz.
 2. **Terminal** (SearXNG muss laufen):
    ```bash
    curl -s http://127.0.0.1:18888/config | python3 -c "
@@ -203,7 +203,7 @@ Viele Nutzer erwarten: „Wenn ich keine Engine aufliste, sucht SearXNG nichts.�
        if not e.get('disabled'): print(e['name'])
    "
    ```
-3. **Statische Referenz:** [`config/searxng-engines-catalog.md`](../config/searxng-engines-catalog.md) — alle **bekannten** Namen zum gepinnten SearXNG; Spalte „Standard aktiv“ = Auslieferungszustand **ohne** Ihr `remove`/`keep_only`, nicht zwingend identisch mit (1) nach Anpassungen.
+3. **Statische Referenz:** [`docs/searxng-engines-reference.md`](../docs/searxng-engines-reference.md) — alle **bekannten** Namen zum gepinnten SearXNG; Spalte „Standard aktiv“ = Auslieferungszustand **ohne** Ihr `remove`/`keep_only`, nicht zwingend identisch mit (1) nach Anpassungen.
 
 Nach Änderungen an `config-local/searxng-settings.yml`: `launcher.py --sync-config`, SearXNG neu starten (`launcher.py --stop` oder MCP-Refresh), dann erneut `list_sources`.
 

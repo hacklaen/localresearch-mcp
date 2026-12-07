@@ -1,0 +1,42 @@
+# Empfohlener Engine-Satz für localresearch (Vorrang vor config/searxng-settings.yml).
+# Ohne diese Datei würde nur config/ greifen (~123 aktive SearXNG-Standard-Engines).
+# Engine-Namen und Erklärungen: docs/searxng-engines-reference.md
+# Nach Änderung: python3 launcher.py --sync-config ; secret_key: config-local/searxng-secret.txt (optional)
+
+general:
+  debug: false
+  instance_name: "localresearch"
+
+server:
+  bind_address: "127.0.0.1"
+  port: 18888
+  secret_key: "__SECRET__"
+  limiter: false
+  public_instance: false
+
+search:
+  safe_search: 0
+  formats:
+    - html
+    - json
+
+use_default_settings:
+  engines:
+    keep_only:
+      - duckduckgo
+      - startpage
+      - mojeek
+      - pubmed
+      - europepmc
+      - "semantic scholar"
+      - google scholar
+      - arxiv
+      - openairepublications
+      - "core.ac.uk"
+      - wikipedia
+      - wikidata
+      - reuters
+      - "google news"
+      - "bing news"
+      - "duckduckgo news"
+      - wikinews

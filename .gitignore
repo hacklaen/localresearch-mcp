@@ -12,3 +12,4 @@ htmlcov/
 Ohne Titel/
 config-local/*
 !config-local/README.md
+!config-local/searxng-settings.yml

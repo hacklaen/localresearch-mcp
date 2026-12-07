@@ -1,4 +1,5 @@
-# SearXNG-Defaults (optional überschreiben: config-local/searxng-settings.yml).
+# Breiter SearXNG-Standard (use_default_settings: true ≈ 123 aktive Engines).
+# Empfohlener eingeschränkter Satz: config-local/searxng-settings.yml (keep_only, liegt im Repo).
 # Deploy nach LR_HOME: launcher.py --sync-config (secret_key: config-local/searxng-secret.txt).
 # Port zur Laufzeit: LR_SEARXNG_PORT → settings.runtime.yml (diese Vorlage unverändert lassen).
 #
@@ -30,7 +31,7 @@ search:
 # Namen exakt wie in list_sources (Groß/Klein, Leerzeichen — ggf. Anführungszeichen).
 # Keine freien URLs: jede Engine ist im SearXNG-Code fest definiert.
 #
-# Vollständiger Katalog (359 Engines, Kurztexte): config/searxng-engines-catalog.md
+# Engine-Namen / Erläuterungen: docs/searxng-engines-reference.md
 # Stand: SearXNG-Tarball-Pin in launcher.py (LR_SEARXNG_TARBALL, Commit 41017942…).
 # Davon ~123 im SearXNG-Standard aktiv, Rest dort mit disabled: true — bis Sie remove/keep_only setzen.
 #
@@ -58,22 +59,9 @@ search:
 #   "duckduckgo news"   — Nachrichten DDG
 #   wikinews            — Wiki-Nachrichten
 #
-# Beispiel keep_only (kopieren nach config-local/searxng-settings.yml, server/search-Block beibehalten):
-# use_default_settings:
-#   engines:
-#     keep_only:
-#       - duckduckgo
-#       - pubmed
-#       - europepmc
-#       - "semantic scholar"
-#       - google scholar
-#       - arxiv
-#       - openairepublications
-#       - wikipedia
-#       - reuters
-#       - "google news"
+# keep_only-Beispiel: siehe config-local/searxng-settings.yml (aktiv, wenn Datei vorhanden).
 #
-# Einzelne Engines abschalten (sonst Standard aktiv):
+# Einzelne Engines vom breiten Standard abschalten:
 # use_default_settings:
 #   engines:
 #     remove:

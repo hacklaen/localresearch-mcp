@@ -1,13 +1,15 @@
-# config-local — deine Overrides (optional)
+# config-local — Overrides neben `config/`
 
-Dateien in diesem Ordner **ersetzen** die gleichnamigen Defaults unter `config/`, sobald sie existieren. Der Ordner ist in `.gitignore` (diese README ausgenommen), damit `git pull` deine Anpassungen nicht überschreibt.
+| Datei | Im Repo? | Wirkung |
+|-------|----------|---------|
+| **`searxng-settings.yml`** | ja (empfohlener `keep_only`-Satz) | Ersetzt `config/searxng-settings.yml` für den SearXNG-Deploy; dürfen Sie anpassen (eigene Kopie/Änderungen vor `git pull` sichern) |
+| `profiles.yml` | nein (gitignored) | Eigene Quellenprofile — volle Datei, ersetzt `config/profiles.yml` |
+| `searxng-secret.txt` | nein | Eine Zeile `secret_key` für SearXNG (nicht committen) |
 
-| Datei | Wirkung |
-|-------|---------|
-| `profiles.yml` | Quellenprofile (vollständige Datei, nicht nur Diff) |
-| `searxng-settings.yml` | SearXNG-Engines/Kategorien für den Deploy nach LR_HOME (Namen: `config/searxng-engines-catalog.md`) |
-| `searxng-secret.txt` | Eine Zeile: `secret_key` für SearXNG (nicht ins Repo committen) |
+Engine-Namen: [`docs/searxng-engines-reference.md`](../docs/searxng-engines-reference.md).
 
-Nach einem Server-Update im Projekt: `python3 launcher.py --sync-config` (deployt SearXNG, validiert Profile).
+Nach Änderungen an `searxng-settings.yml`: `python3 launcher.py --sync-config` (deployt nach LR_HOME, SearXNG neu starten).
 
-Alte Installation mit `~/Library/Application Support/LocalResearch/profiles.yml`: Inhalt hierher kopieren, dann die Application-Support-Datei ignorieren.
+`profiles.yml` hier anlegen, wenn Sie die mitgelieferten Profile dauerhaft ändern wollen, ohne `config/` zu überschreiben.
+
+Alte `~/Library/Application Support/LocalResearch/profiles.yml`: Inhalt nach `config-local/profiles.yml` kopieren (optional).
