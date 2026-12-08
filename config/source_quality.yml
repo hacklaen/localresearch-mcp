@@ -1,0 +1,17 @@
+# Domain-Qualität für Ranking (Override: config-local/source_quality.yml)
+weights:
+  high: 3
+  medium: 1
+  low: -2
+listicle_penalty: -1.5
+domains:
+  "*.wikipedia.org": high
+  "*.nih.gov": high
+  "*.gov": high
+  "*.edu": high
+  pubmed.ncbi.nlm.nih.gov: high
+  "*.who.int": high
+  "*.cochrane.org": high
+  "*.facts.net": low
+  "*.pinterest.com": low
+  "*.quora.com": low

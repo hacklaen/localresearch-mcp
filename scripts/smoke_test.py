@@ -19,7 +19,7 @@ async def main(which):
     for n in names:
         q, u, p = CASES[n]
         out = await run_research(q, u, p)
-        ok = "[1]" in out
+        ok = "[1]" in out and "SESSION:" in out
         print(f"{n}: {'OK' if ok else 'FEHLER'} ({len(out)} Zeichen)")
         if not ok:
             print(out[-600:]); bad += 1

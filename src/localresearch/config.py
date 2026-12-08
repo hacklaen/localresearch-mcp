@@ -13,6 +13,10 @@ from pathlib import Path
 def _i(name, default):
     return int(os.environ.get(f"LR_{name}", default))
 
+
+def _f(name, default):
+    return float(os.environ.get(f"LR_{name}", default))
+
 ROOT = Path(__file__).resolve().parents[2]
 HOME = Path(os.environ.get("LR_HOME") or Path.home() / "Library" / "Application Support" / "LocalResearch")
 
@@ -75,3 +79,21 @@ from .version import __version__
 USER_AGENT = f"Mozilla/5.0 (compatible; localresearch-mcp/{__version__}; +local)"
 NEWS_WORDS = ("news", "neues", "aktuell", "latest", "neueste", "heute")
 NCBI_EMAIL = os.environ.get("LR_NCBI_EMAIL", "")
+
+CHUNK_CHARS = _i("CHUNK_CHARS", 1400)
+CHUNK_OVERLAP = _i("CHUNK_OVERLAP", 200)
+SESSION_TTL_HOURS = _i("SESSION_TTL_HOURS", 24)
+CACHE_TTL_HOURS = _i("CACHE_TTL_HOURS", 24)
+MAX_FETCHES_PER_SESSION = _i("MAX_FETCHES_PER_SESSION", 80)
+MAX_FETCHES_PER_DOMAIN = _i("MAX_FETCHES_PER_DOMAIN", 15)
+MAX_EXPANDED_QUERIES = _i("MAX_EXPANDED_QUERIES", 6)
+
+LLM_ENABLED = os.environ.get("LR_LLM_ENABLED", "0") == "1"
+LLM_BASE_URL = os.environ.get("LR_LLM_BASE_URL", "http://127.0.0.1:1234/v1")
+LLM_MODEL = os.environ.get("LR_LLM_MODEL", "local-model")
+LLM_TIMEOUT = _i("LLM_TIMEOUT", 120)
+# 1 = Dateipfad-Hinweis vor der Tool-Antwort (stört wörtliches Kopieren → Standard aus)
+ANSWER_FILE_HINT = os.environ.get("LR_ANSWER_FILE_HINT", "0") == "1"
+
+SOURCE_QUALITY_DEFAULT = CONFIG_DIR / "source_quality.yml"
+SOURCE_QUALITY_LOCAL = CONFIG_LOCAL_DIR / "source_quality.yml"

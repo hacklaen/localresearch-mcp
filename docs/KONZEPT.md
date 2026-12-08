@@ -33,9 +33,11 @@ flowchart LR
     Agent[Agent / LLM]
   end
   subgraph mcp [localresearch-mcp]
-    Tools[research / fetch_page / list_sources]
-    Pipe[Pipeline]
+    Tools[server_info / deep_research / research / …]
+    Pipe[Pipeline + Sessions]
+    UA[user_answer Markdown]
     Tools --> Pipe
+    Pipe --> UA
   end
   subgraph sources [Quellen]
     SX[SearXNG HTTP]
@@ -52,10 +54,11 @@ flowchart LR
 
 | Prinzip | Umsetzung |
 |---------|-----------|
-| Ein Haupttool | `research` — Suchanfragen + optional URLs + Profil |
-| Feste Schritte | Suchen → deduplizieren → ranken → Volltext → bereinigen → Auszug → formatieren |
-| Modell-Rolle | Tool aufrufen und gelieferte Quellen **interpretieren** (nicht selbst crawlen) |
-| Nicht 100 % deterministisch | Ob das Modell `research` aufruft, steuert das Modell; die **Pipeline innerhalb** des Tools ist deterministisch |
+| Standard-Chat | `deep_research(question)` — Suche + **fertiges Markdown** (`user_answer.py`) |
+| Feinsteuerung | `research(queries, urls, engines, …)` — gleiche Pipeline |
+| Diagnose | `server_info` / `list_sources` — laufende Version + Endpunkte |
+| Feste Schritte | Suchen → Session `[n]` → Volltext → BM25-Auszug → optional LM Studio → Markdown |
+| Modell-Rolle | Tool aufrufen; idealerweise Tool-Text **wörtlich** an den Nutzer (AnythingLLM ohne Passthrough) |
 
 ---
 
@@ -120,6 +123,27 @@ sequenceDiagram
 ```
 
 **`Doc`** (`models.py`): Einheitliches Datenmodell für einen Treffer (Titel, URL, Text/Snippet, Quelle, `meta` für Fehler/Flags wie `excerpted`).
+
+### 4.1 Sessions und Markdown-Antwort (v1.1)
+
+```mermaid
+flowchart TB
+  Q[deep_research question] --> P[research Pipeline]
+  P --> S[(Session LR_HOME/sessions)]
+  P --> C[chunks.py BM25]
+  C --> E{LR_LLM_ENABLED?}
+  E -->|ja| LM[LM Studio]
+  E -->|nein| X[extractiv user_answer]
+  LM --> M[Markdown + n]
+  X --> M
+  M --> B[citations bibliography_block]
+  B --> F[last_answer.md]
+  B --> T[Tool-Rückgabe]
+```
+
+Jede Recherche läuft in einer **Session** (`sessions.py`). Pro URL stabile **Zitier-ID** `[n]`. Volltexte als **Chunks**; Nachladen: `get_chunk`, `search_in_source`. `deep_research` liefert kompaktes Markdown (nicht `detail=true`). Bericht mit Prüfung: `prepare_report` → `verify_citations` → `finalize_report`.
+
+**AnythingLLM + LM Studio (optional):** `LR_LLM_ENABLED=1` — zweiter OpenAI-Aufruf während `deep_research` (gleiche oder andere Modell-ID am Port). Unabhängig vom Chat-Agent.
 
 **Direct vs. Web** (`research.py`):
 
@@ -332,11 +356,17 @@ Validierung in `profiles.py`: YAML nur `safe_load`, Namen zeichenbegrenzt, optio
 |-------|----------------|
 | `launcher.py` | Einstieg, Installation, Stub, `execve` |
 | `server.py` | MCP-Tool-Definitionen, Cleanup |
-| `research.py` | Orchestrierung `_search_one`, `run_research` |
-| `pipeline.py` | Dedup, Ranking, Auszüge, `format_results` |
+| `server_info.py` / `tool_manifest.py` | Version, Endpunkt-Katalog, Parameter |
+| `research.py` | `run_research`, `run_deep_research`, `list_sources_text` |
+| `user_answer.py` | Markdown-Antwort (extractiv / optional LM Studio) |
+| `sessions.py` | Session-Persistenz, `[n]`, Footer |
+| `chunks.py` / `citations.py` | BM25, Zitatprüfung, Quellenverzeichnis |
+| `pipeline.py` | Dedup, Ranking, Auszüge |
+| `format_output.py` | Session-Ausgabe, untrusted-Wrapper |
 | `fetch.py` | HTTP/PDF/HTML, Bot-Erkennung |
 | `security.py` | SSRF, robots |
+| `gaps.py` / `expand_queries.py` | Lückenhinweise, Query-Expansion |
 | `profiles.py` | YAML-Profile → Quellenobjekte |
 | `sources/*` | Wikipedia, WikiDoc, PubMed, SearXNG |
 
-Tests unter `tests/` dokumentieren erwartetes Verhalten (Pipeline, Launcher-Stub, SDK 1.x/2.x).
+Tests: siehe [docs/README.md](README.md#tests--abdeckung). Live-Recherche: `launcher.py --selftest`, `--show --deep`.

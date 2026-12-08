@@ -263,19 +263,30 @@ def start_background_install():
 # ---------- MCP-Stub (JSON-RPC, zeilenweise über stdio) ----------
 # Kein MCP-SDK: AnythingLLM spricht Newline-delimited JSON. Notifications ohne id ignorieren wir.
 # Tool-Schemas entsprechen dem echten Server, damit clients die gleichen Namen sehen.
+_STUB_SCHEMA = {"type": "object", "properties": {}}
+
+
+def _stub_tool(name: str, desc: str) -> dict:
+    return {"name": name, "description": desc + " (Einrichtung läuft noch).", "inputSchema": _STUB_SCHEMA}
+
+
 TOOLS = [
-    {"name": "research", "description": "Recherche im Internet/Wissensquellen (Einrichtung läuft noch).",
-     "inputSchema": {"type": "object", "properties": {"queries": {"type": "array", "items": {"type": "string"}},
-                     "urls": {"type": "array", "items": {"type": "string"}}, "profile": {"type": "string"},
-                     "engines": {"type": "array", "items": {"type": "string"}},
-                     "categories": {"type": "array", "items": {"type": "string"}}}}},
-    {"name": "fetch_page", "description": "Liest eine Webseite (Einrichtung läuft noch).",
-     "inputSchema": {"type": "object", "properties": {"url": {"type": "string"}}, "required": ["url"]}},
-    {"name": "list_sources", "description": "Listet Quellenprofile und Engines (Einrichtung läuft noch).",
-     "inputSchema": {"type": "object", "properties": {}}},
-    {"name": "sync_local_config", "description": "LR_HOME aus Projekt-Vorlagen aktualisieren (Einrichtung läuft noch).",
-     "inputSchema": {"type": "object", "properties": {"confirm": {"type": "boolean"}},
-                      "required": ["confirm"]}},
+    _stub_tool("server_info", "Laufende Version + Tool-Katalog"),
+    _stub_tool("list_sources", "Version, Tools, Profile, Engines"),
+    _stub_tool("research", "Recherche"),
+    _stub_tool("deep_research", "Recherche in einem Schritt"),
+    _stub_tool("get_research_answer", "Gespeicherte Chat-Antwort"),
+    _stub_tool("prepare_report", "Bericht Schritt 1 Recherche"),
+    _stub_tool("fetch_page", "URL lesen"),
+    _stub_tool("get_chunk", "Quellen-Chunk"),
+    _stub_tool("search_in_source", "In Quelle suchen"),
+    _stub_tool("source_index", "Quellenindex"),
+    _stub_tool("verify_citations", "Zitate prüfen"),
+    _stub_tool("finalize_report", "Bericht abschließen"),
+    _stub_tool("summarize_source", "Quelle zusammenfassen"),
+    _stub_tool("export_markdown", "Markdown exportieren"),
+    {"name": "sync_local_config", "description": "LR_HOME deployen (Einrichtung läuft noch).",
+     "inputSchema": {"type": "object", "properties": {"confirm": {"type": "boolean"}}, "required": ["confirm"]}},
 ]
 
 EXTRA = {"text": ""}
@@ -341,12 +352,26 @@ def main():
     if "--stop" in args:
         return stop_processes(ALL_PATTERNS if "alle" in args else SX_PATTERNS)
     if "--check" in args:
-        print(f"localresearch-mcp {pkg_version()}")
+        print(f"# localresearch-mcp {pkg_version()}  (Launcher-Check)")
+        print("Im Chat: localresearch_server_info — H1-Version muss übereinstimmen.")
+        print(f"Projekt (PYTHONPATH): {PROJECT / 'src'}")
+        print(f"launcher.py: {Path(__file__).resolve()}")
         print(f"Launcher-Python: {sys.executable} {sys.version.split()[0]}\nDatenordner: {HOME}")
         print(f"core_ready={core_ready()} sx_ready={sx_ready()}")
         if vpy(VENV).exists():
             ok, err = check_core_importable()
             print("Import-Test:", "OK" if ok else "FEHLER\n" + err)
+            p = subprocess.run(
+                [str(vpy(VENV)), "-c", "from localresearch.tool_manifest import MCP_TOOL_NAMES; print('MCP-Tools:', len(MCP_TOOL_NAMES), '→', ', '.join('localresearch_'+t for t in MCP_TOOL_NAMES))"],
+                env=server_env(),
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+            if p.returncode == 0:
+                print(p.stdout.strip())
+            else:
+                print("MCP-Tool-Liste: nicht abrufbar (alter Code?)")
         procs = find_processes(ALL_PATTERNS)
         print("Laufende Prozesse:", "keine" if not procs else "")
         for pid, cmd in procs:
@@ -354,6 +379,13 @@ def main():
         return 0
     if "--selftest" in args:
         return subprocess.call([str(vpy(VENV)), "-W", "ignore", str(PROJECT / "scripts" / "smoke_test.py"), *(args[1:] or ["all"])], env=server_env())
+    if "--sessions" in args:
+        py = str(vpy(VENV)) if vpy(VENV).exists() else sys.executable
+        if "clean" in args:
+            code = "from localresearch.sessions import cleanup_sessions; print('removed', cleanup_sessions())"
+        else:
+            code = "from localresearch.sessions import list_sessions; import json; print(json.dumps(list_sessions(), indent=2, ensure_ascii=False))"
+        return subprocess.call([py, "-c", code], env=server_env())
     if "--show" in args:
         rest = args[args.index("--show") + 1:]
         return subprocess.call([str(vpy(VENV)), "-W", "ignore", str(PROJECT / "scripts" / "show.py"), *rest], env=server_env())

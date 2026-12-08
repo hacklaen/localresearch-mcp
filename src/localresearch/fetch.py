@@ -20,7 +20,7 @@ from urllib.parse import urljoin
 import httpx
 
 from . import config
-from .security import check_url, robots_allowed, BlockedURL
+from .security import check_url, robots_allowed, BlockedURL, note_fetch
 
 logging.getLogger("pypdf").setLevel(logging.ERROR)
 
@@ -51,6 +51,7 @@ async def fetch_text(client: httpx.AsyncClient, url: str) -> tuple[str, str]:
     cur = url
     for _ in range(config.MAX_REDIRECTS + 1):
         check_url(cur)
+        note_fetch(cur)
         if not await robots_allowed(client, cur):
             raise BlockedURL(f"robots.txt verbietet: {cur}")
         async with client.stream("GET", cur, timeout=config.FETCH_TIMEOUT, follow_redirects=False) as r:
@@ -72,6 +73,7 @@ async def fetch_text(client: httpx.AsyncClient, url: str) -> tuple[str, str]:
                 text = _extract_pdf(bytes(buf))
             elif "html" in ctype or "text" in ctype or not ctype:
                 html = bytes(buf).decode(r.encoding or "utf-8", errors="replace")
+                html = re.sub(r"<!--.*?-->", " ", html, flags=re.DOTALL)
                 text = _extract_html(html, cur) if "html" in ctype or "<html" in html[:500].lower() else html
             else:
                 raise ValueError(f"Inhaltstyp nicht unterstützt: {ctype}")
